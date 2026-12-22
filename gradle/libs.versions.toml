@@ -1,8 +1,8 @@
 [versions]
-agp = "8.13.2"
-kotlin = "2.4.21"
-kotlinxDatetime = "0.8.0"
-dokka = "2.2.0"
+agp = "9.5.3"
+kotlin = "2.5.0"
+kotlinxDatetime = "0.9.1"
+dokka = "2.3.1"
 maven-publish = "0.37.0"
 
 [libraries]
@@ -10,7 +10,7 @@ kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotl
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinxDatetime" }
 
 [plugins]
-androidLibrary = { id = "com.android.library", version.ref = "agp" }
+androidKotlinMultiplatformLibrary = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
 maven-publish = { id = "com.vanniktech.maven.publish", version.ref = "maven-publish" }

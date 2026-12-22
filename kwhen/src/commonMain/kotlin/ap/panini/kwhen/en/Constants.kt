@@ -1,6 +1,6 @@
 package ap.panini.kwhen.en
 
-import ap.panini.kwhen.DayOfWeek
+import kotlinx.datetime.DayOfWeek
 import ap.panini.kwhen.Partials
 import ap.panini.kwhen.TimeUnit
 

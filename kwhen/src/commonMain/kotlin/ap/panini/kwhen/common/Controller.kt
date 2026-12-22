@@ -1,7 +1,6 @@
 package ap.panini.kwhen.common
 
 import ap.panini.kwhen.DateTime
-import ap.panini.kwhen.Parsed
 import ap.panini.kwhen.TimeUnit
 import ap.panini.kwhen.configs.Config
 import ap.panini.kwhen.util.copy
@@ -17,7 +16,7 @@ import kotlinx.datetime.plus
  * @property config
  * @constructor Create empty Controller
  */
-abstract class Controller(open val config: Config) {
+internal abstract class Controller(open val config: Config) {
     internal abstract val parsers: List<Parser>
     internal abstract val mergers: List<Merger>
 
@@ -155,11 +154,11 @@ abstract class Controller(open val config: Config) {
     /**
      * The only things that should join are those with the same tags
      * */
-    internal fun finalize(times: List<List<DateTime>>): List<Parsed> {
-        val allRet = mutableListOf<Set<Parsed>>()
+    internal fun finalize(times: List<List<DateTime>>): List<ParsedDraft> {
+        val allRet = mutableListOf<Set<ParsedDraft>>()
 
         for (curTimes in times) {
-            val ret = mutableListOf<Parsed>()
+            val ret = mutableListOf<ParsedDraft>()
 
             for (date in curTimes.filter { it.points != 0 }) {
                 // random numbers or unmerged general time words with no tags
@@ -172,7 +171,7 @@ abstract class Controller(open val config: Config) {
                     val st = if (date.tagsDayOfWeek.isNotEmpty()) {
                         date.tagsDayOfWeek.map {
                             dayOfWeek(
-                                date.startTime, DayOfWeek.entries[it.ordinal]
+                                date.startTime, it
                             )
                         }
                     } else listOf(date.startTime)
@@ -209,7 +208,7 @@ abstract class Controller(open val config: Config) {
                     val whole = date.repeatTag?.unPartial(date.repeatOften ?: 0.0)
                     val st = if (date.tagsDayOfWeek.isNotEmpty()) date.tagsDayOfWeek.map {
                         dayOfWeek(
-                            date.startTime, DayOfWeek.entries[it.ordinal]
+                            date.startTime, it
                         )
                     } else listOf(date.startTime)
                     var et = date.endTime
@@ -220,7 +219,7 @@ abstract class Controller(open val config: Config) {
                             et = et.copy(date = resolvedEndDateTime.date)
                         }
                     }
-                    ret += Parsed(
+                    ret += ParsedDraft(
                         date.text,
                         date.range,
                         st,

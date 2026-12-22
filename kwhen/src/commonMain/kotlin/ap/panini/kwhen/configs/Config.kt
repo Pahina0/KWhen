@@ -1,22 +1,31 @@
 package ap.panini.kwhen.configs
 
 import ap.panini.kwhen.DateTime
-import ap.panini.kwhen.DayOfWeek
 import ap.panini.kwhen.TimeUnit
 import ap.panini.kwhen.common.Controller
-import kotlin.time.Instant
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
-// for things which are uncertain such as evening being somewhere between 6 - 9pm
-sealed class Config @OptIn(ExperimentalTime::class) constructor(
-    internal open val timeZone: TimeZone = TimeZone.currentSystemDefault(),
-    internal open val relativeTo: Long = Clock.System.now().toEpochMilliseconds(),
+/**
+ * Language-specific parsing settings, such as which hour "evening" refers to.
+ *
+ * The moment that relative expressions ("tomorrow", "in 2 hours") are resolved against is not part of
+ * the config: it is supplied on every [ap.panini.kwhen.TimeParser.parse] call.
+ *
+ * @property timeZone the time zone results are expressed in and calendar arithmetic is done in
+ */
+public sealed class Config(
+    public val timeZone: TimeZone,
+    internal val reference: Instant?,
 ) {
-    abstract fun instance(): Controller
+    internal abstract fun instance(): Controller
+
+    /** A copy of this config that resolves relative expressions against [now]. */
+    internal abstract fun withReference(now: Instant): Config
 
     internal fun getDateTime(
         text: String = "",
@@ -52,14 +61,11 @@ sealed class Config @OptIn(ExperimentalTime::class) constructor(
         points
     )
 
-    @OptIn(ExperimentalTime::class)
-    internal fun now() =
-        Instant.fromEpochMilliseconds(relativeTo).toLocalDateTime(timeZone)
+    internal fun now(): LocalDateTime =
+        (reference ?: Clock.System.now()).toLocalDateTime(timeZone)
 
-    internal fun nowZeroed() =
+    internal fun nowZeroed(): LocalDateTime =
         with(now()) {
             LocalDateTime(year, month, day, hour, minute, 0, 0)
         }
-
-
 }

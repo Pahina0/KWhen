@@ -1,0 +1,75 @@
+public final class ap/panini/kwhen/Occurrence {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnd ()Lkotlinx/datetime/LocalDateTime;
+	public final fun getStart ()Lkotlinx/datetime/LocalDateTime;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ap/panini/kwhen/Parsed {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnd ()Lkotlinx/datetime/LocalDateTime;
+	public final fun getOccurrences ()Ljava/util/List;
+	public final fun getRange ()Lkotlin/ranges/IntRange;
+	public final fun getRecurrence ()Lap/panini/kwhen/Recurrence;
+	public final fun getSpecifiedEnd ()Ljava/util/Set;
+	public final fun getSpecifiedStart ()Ljava/util/Set;
+	public final fun getStart ()Lkotlinx/datetime/LocalDateTime;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ap/panini/kwhen/Recurrence {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDateTimeUnit ()Lkotlinx/datetime/DateTimeUnit;
+	public final fun getInterval ()I
+	public final fun getUnit ()Lap/panini/kwhen/TimeUnit;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ap/panini/kwhen/TimeParser {
+	public fun <init> ()V
+	public fun <init> (Lap/panini/kwhen/configs/Config;)V
+	public fun <init> (Lap/panini/kwhen/configs/Config;Lkotlin/time/Clock;)V
+	public synthetic fun <init> (Lap/panini/kwhen/configs/Config;Lkotlin/time/Clock;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getConfig ()Lap/panini/kwhen/configs/Config;
+	public final fun parse (Ljava/lang/String;)Ljava/util/List;
+	public final fun parse (Ljava/lang/String;Lkotlin/time/Instant;)Ljava/util/List;
+	public static synthetic fun parse$default (Lap/panini/kwhen/TimeParser;Ljava/lang/String;Lkotlin/time/Instant;ILjava/lang/Object;)Ljava/util/List;
+}
+
+public abstract class ap/panini/kwhen/TimeUnit : java/lang/Enum {
+	public static final field DAY Lap/panini/kwhen/TimeUnit;
+	public static final field HOUR Lap/panini/kwhen/TimeUnit;
+	public static final field MINUTE Lap/panini/kwhen/TimeUnit;
+	public static final field MONTH Lap/panini/kwhen/TimeUnit;
+	public static final field SECOND Lap/panini/kwhen/TimeUnit;
+	public static final field WEEK Lap/panini/kwhen/TimeUnit;
+	public static final field YEAR Lap/panini/kwhen/TimeUnit;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lap/panini/kwhen/TimeUnit;
+	public static fun values ()[Lap/panini/kwhen/TimeUnit;
+}
+
+public abstract class ap/panini/kwhen/configs/Config {
+	public synthetic fun <init> (Lkotlinx/datetime/TimeZone;Lkotlin/time/Instant;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getTimeZone ()Lkotlinx/datetime/TimeZone;
+}
+
+public final class ap/panini/kwhen/configs/ENConfig : ap/panini/kwhen/configs/Config {
+	public fun <init> (IIIIZZLkotlinx/datetime/TimeZone;)V
+	public synthetic fun <init> (IIIIZZLkotlinx/datetime/TimeZone;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAfternoon ()I
+	public final fun getEvening ()I
+	public final fun getMorning ()I
+	public final fun getNight ()I
+	public final fun getUse24 ()Z
+	public final fun getUseEuropeanDate ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public synthetic fun withReference$KWhen_kwhen (Lkotlin/time/Instant;)Lap/panini/kwhen/configs/Config;
+}
+

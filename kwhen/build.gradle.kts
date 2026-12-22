@@ -2,11 +2,11 @@ import com.vanniktech.maven.publish.JavadocJar
 import com.vanniktech.maven.publish.KotlinMultiplatform
 import com.vanniktech.maven.publish.SourcesJar
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.androidLibrary)
+    alias(libs.plugins.androidKotlinMultiplatformLibrary)
     alias(libs.plugins.dokka)
     alias(libs.plugins.maven.publish)
     id("signing")
@@ -16,16 +16,31 @@ plugins {
 
 kotlin {
     applyDefaultHierarchyTemplate()
-    jvm()
 
-    androidTarget {
-        publishLibraryVariants("release")
+    // every public declaration must say so explicitly, so nothing becomes API by accident
+    explicitApi()
 
-        tasks.withType<KotlinJvmCompile>().configureEach {
-            compilerOptions {
-                jvmTarget.set(JvmTarget.DEFAULT)
-            }
+    // keeps a checked-in dump of the public ABI (kwhen/api/); the check task fails if it changes unexpectedly
+    @OptIn(ExperimentalAbiValidation::class)
+    abiValidation()
+
+    jvm {
+        compilerOptions {
+            jvmTarget.set(JvmTarget.DEFAULT)
         }
+    }
+
+    android {
+        namespace = "io.github.pahinaa"
+        compileSdk = 37
+        minSdk = 24
+
+        compilerOptions {
+            jvmTarget.set(JvmTarget.DEFAULT)
+        }
+
+        // runs commonTest on the JVM against the Android target
+        withHostTest {}
     }
 
     iosX64()
@@ -60,14 +75,6 @@ tasks.withType<Test> {
     }
 }
 
-android {
-    namespace = "io.github.pahinaa"
-    compileSdk = 37
-    defaultConfig {
-        minSdk = 24
-    }
-}
-
 /**
  * https://vanniktech.github.io/gradle-maven-publish-plugin/central/
  * follow to publish
@@ -75,7 +82,7 @@ android {
  * maven central user & pw should be auth token from maven central
  * */
 mavenPublishing {
-    coordinates("io.github.pahinaa.kwhen", "kwhen", "0.1.4")
+    coordinates("io.github.pahinaa.kwhen", "kwhen", "0.2.0")
 
     publishToMavenCentral()
     if (project.hasProperty("signingInMemoryKey") || project.hasProperty("signing.keyId")) {
@@ -86,7 +93,6 @@ mavenPublishing {
         KotlinMultiplatform(
             javadocJar = JavadocJar.Dokka("dokkaGenerate"),
             sourcesJar = SourcesJar.Sources(),
-            androidVariantsToPublish = listOf("debug", "release"),
         )
     )
 

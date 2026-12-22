@@ -4,6 +4,7 @@ import ap.panini.kwhen.configs.Config
 import ap.panini.kwhen.util.copy
 import ap.panini.kwhen.util.getDateTimeWithGeneral
 import ap.panini.kwhen.util.mergeTime
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.plus
 
@@ -54,7 +55,7 @@ internal data class DateTime(
                 val base = if (other.tagsDayOfWeek.isNotEmpty()) {
                     ap.panini.kwhen.util.resolveDayOfWeek(
                         other.startTime,
-                        kotlinx.datetime.DayOfWeek.entries[other.tagsDayOfWeek.first().ordinal]
+                        other.tagsDayOfWeek.first()
                     )
                 } else it.startTime
 
@@ -99,7 +100,7 @@ internal data class DateTime(
             val base = if (tagsDayOfWeek.isNotEmpty()) {
                 ap.panini.kwhen.util.resolveDayOfWeek(
                     startTime,
-                    kotlinx.datetime.DayOfWeek.entries[tagsDayOfWeek.first().ordinal]
+                    tagsDayOfWeek.first()
                 )
             } else res.startTime
 

@@ -9,7 +9,7 @@ import ap.panini.kwhen.Partials.QUARTER
  *
  * @constructor Create empty Time unit
  */
-enum class TimeUnit {
+public enum class TimeUnit {
     SECOND {
         override fun partial(part: Double): Pair<TimeUnit, Int> {
             return Pair(SECOND, part.toInt())
@@ -117,7 +117,7 @@ enum class TimeUnit {
         }
     };
 
-    abstract fun partial(part: Double): Pair<TimeUnit, Int>
+    internal abstract fun partial(part: Double): Pair<TimeUnit, Int>
 
     /**
      * Un partial converts a partial time to a whole number if it is under 0
@@ -127,22 +127,7 @@ enum class TimeUnit {
      * @throws RuntimeException if the double value isn't supported
      * @return The new time unit it belongs to and the whole number representation
      */
-    abstract fun unPartial(part: Double): Pair<TimeUnit, Int>
-}
-
-/**
- * Day of week
- *
- * @constructor Create empty Day of week
- */
-enum class DayOfWeek {
-    MONDAY,
-    TUESDAY,
-    WEDNESDAY,
-    THURSDAY,
-    FRIDAY,
-    SATURDAY,
-    SUNDAY
+    internal abstract fun unPartial(part: Double): Pair<TimeUnit, Int>
 }
 
 /**
@@ -150,7 +135,7 @@ enum class DayOfWeek {
  *
  * @constructor Create empty Partials
  */
-object Partials {
+internal object Partials {
     internal const val QUARTER = 0.25
     internal const val HALF = 0.5
 

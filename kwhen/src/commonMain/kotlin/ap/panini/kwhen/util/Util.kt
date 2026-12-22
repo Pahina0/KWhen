@@ -7,6 +7,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.number
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
@@ -218,7 +219,7 @@ private fun getDateTimeWithGeneral(
 
 
     return relativeTo
-        .toInstant(config.timeZone)
+        .toInstant(config.timeZone, TransitionHandler.USE_OFFSET_BEFORE)
         .plus(
             DateTimePeriod(
                 seconds = if (generalTag == TimeUnit.SECOND) generalNumber else 0,
