@@ -36,6 +36,6 @@ public class TimeParser @JvmOverloads constructor(
         val merged = controller.merge(input, parsed)
         return controller
             .finalize(merged)
-            .map { it.toParsed(text = input.substring(it.range)) }
+            .map { it.toParsed(input) }
     }
 }

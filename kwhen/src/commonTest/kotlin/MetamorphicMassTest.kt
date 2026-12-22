@@ -273,8 +273,8 @@ class MetamorphicMassTest {
                     if (item.text != input.substring(item.range)) {
                         failures += "SUBSTRING MISMATCH on '$input': item.text='${item.text}' != substring='${input.substring(item.range)}'"
                     }
-                    if (!item.text.trim().equals(casedExpr.trim(), ignoreCase = true)) {
-                        failures += "EXTRACTED TEXT MISMATCH on '$input': expected '$casedExpr', got '${item.text.trim()}'"
+                    if (!item.text.equals(casedExpr.trim(), ignoreCase = true)) {
+                        failures += "EXTRACTED TEXT MISMATCH on '$input': expected '$casedExpr', got '${item.text}'"
                     }
                 }
             }

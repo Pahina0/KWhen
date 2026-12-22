@@ -25,17 +25,34 @@ internal data class ParsedDraft(
     val repeatOften: Int? = null,
 )
 
+/** This range without whitespace at either end, or unchanged if it holds only whitespace. */
+private fun IntRange.trimWhitespace(input: String): IntRange {
+    var first = first
+    var last = last
+    while (first <= last && input[first].isWhitespace()) first++
+    while (last >= first && input[last].isWhitespace()) last--
+    return if (first <= last) first..last else this
+}
+
 /** End fields that pin an end to a particular date rather than just a time of day. */
 private val dateFields = setOf(TimeUnit.DAY, TimeUnit.WEEK, TimeUnit.MONTH, TimeUnit.YEAR)
 
-internal fun ParsedDraft.toParsed(text: String): Parsed {
+/**
+ * Builds the public result for this draft, found in [input].
+ *
+ * Internal ranges can include whitespace that mergers absorbed around connector words (" on", "every ");
+ * the public range and text are trimmed of it, keeping `input.substring(range) == text`.
+ */
+internal fun ParsedDraft.toParsed(input: String): Parsed {
     val starts = startTime.distinct().sorted()
 
     val occurrences = starts.map { start -> Occurrence(start, endFor(start, starts.size)) }
 
+    val trimmed = range.trimWhitespace(input)
+
     return Parsed(
-        text = text,
-        range = range,
+        text = input.substring(trimmed),
+        range = trimmed,
         occurrences = occurrences,
         specifiedStart = tagsTimeStart,
         specifiedEnd = tagsTimeEnd,

@@ -377,11 +377,11 @@ class GrammarMassTest {
                         continue
                     }
 
-                    if (!parsed[0].text.trim().equals(first, ignoreCase = true)) {
-                        failures += "FIRST EXPR MISMATCH on '$sentence': expected '$first', got '${parsed[0].text.trim()}'"
+                    if (!parsed[0].text.equals(first, ignoreCase = true)) {
+                        failures += "FIRST EXPR MISMATCH on '$sentence': expected '$first', got '${parsed[0].text}'"
                     }
-                    if (!parsed[1].text.trim().equals(second, ignoreCase = true)) {
-                        failures += "SECOND EXPR MISMATCH on '$sentence': expected '$second', got '${parsed[1].text.trim()}'"
+                    if (!parsed[1].text.equals(second, ignoreCase = true)) {
+                        failures += "SECOND EXPR MISMATCH on '$sentence': expected '$second', got '${parsed[1].text}'"
                     }
                 }
             }
@@ -456,8 +456,8 @@ class GrammarMassTest {
                 }
 
                 val actual = parsed.first()
-                if (!actual.text.trim().equals(expr, ignoreCase = true)) {
-                    failures += "DISTRACTOR TEXT CORRUPTION on '$sentence': expected '$expr', got '${actual.text.trim()}'"
+                if (!actual.text.equals(expr, ignoreCase = true)) {
+                    failures += "DISTRACTOR TEXT CORRUPTION on '$sentence': expected '$expr', got '${actual.text}'"
                 }
                 if (actual.occurrences.map { it.start } != expected.occurrences.map { it.start }) {
                     failures += "DISTRACTOR START_TIME CORRUPTION on '$sentence': expected ${expected.occurrences.map { it.start }}, got ${actual.occurrences.map { it.start }}"

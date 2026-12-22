@@ -33,7 +33,10 @@ class FuzzMassTest {
             if (item.text != expectedSubstring) {
                 failures += "[$context] SUBSTRING MISMATCH at index $idx on '$input': text='${item.text}' vs substring='$expectedSubstring'"
             }
-            if (item.occurrences.map { it.start }.isEmpty()) {
+            if (item.text != item.text.trim()) {
+                failures += "[$context] SURROUNDING WHITESPACE at index $idx on '$input': text='${item.text}'"
+            }
+            if (item.occurrences.isEmpty()) {
                 failures += "[$context] EMPTY START_TIME at index $idx on '$input'"
             }
             if (item.range.first < prevFirst) {
@@ -206,8 +209,8 @@ class FuzzMassTest {
 
             if (parsed.isEmpty()) {
                 failures += "[UnicodeFuzz #$iter] FAILED TO PARSE core phrase '$phrase' inside '$input'"
-            } else if (!parsed.first().text.trim().equals(phrase, ignoreCase = true)) {
-                failures += "[UnicodeFuzz #$iter] CORRUPTED EXTRACTED TEXT on '$input': expected '$phrase', got '${parsed.first().text.trim()}'"
+            } else if (!parsed.first().text.equals(phrase, ignoreCase = true)) {
+                failures += "[UnicodeFuzz #$iter] CORRUPTED EXTRACTED TEXT on '$input': expected '$phrase', got '${parsed.first().text}'"
             }
         }
 

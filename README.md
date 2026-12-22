@@ -123,8 +123,8 @@ Each expression found returns a `Parsed`:
 // parsed on Wed 11 June 2025, 08:00 UTC
 val match = parser.parse("Workshop on monday and wednesday from 9am to 5pm").first()
 
-match.text            // " on monday and wednesday from 9am to 5pm" (can include a leading space)
-match.range           // IntRange: where the text sits in the input
+match.text            // "on monday and wednesday from 9am to 5pm"
+match.range           // 9..47: input.substring(range) == text
 match.occurrences     // earliest first, each with its own end:
                       //   Occurrence(start=2025-06-11T09:00, end=2025-06-11T17:00)
                       //   Occurrence(start=2025-06-16T09:00, end=2025-06-16T17:00)
