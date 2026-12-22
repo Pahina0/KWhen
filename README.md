@@ -11,7 +11,7 @@
 ## Supported Platforms
 
 * **JVM**: Desktop, Server, Backend runtimes (Java 11+)
-* **Android**: API 24+ (`debug` and `release` AAR variants)
+* **Android**: API 24+ (single release AAR)
 * **Apple / iOS**: `iosArm64`, `iosSimulatorArm64`, `iosX64`
 * **Linux**: `linuxX64`
 * **Windows**: `mingwX64`

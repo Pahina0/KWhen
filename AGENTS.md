@@ -18,7 +18,7 @@ Welcome to **KWhen**. This document serves as the authoritative, in-depth archit
 ### Platform Targets & Compatibility
 Configured via Kotlin Multiplatform in [`kwhen/build.gradle.kts`](file:///Users/pahina/Documents/kwhen/kwhen/build.gradle.kts):
 * **JVM**: Desktop, Server, Backend runtimes.
-* **Android**: Library variants (`debug`, `release`), `minSdk = 24`, `compileSdk = 37`.
+* **Android**: Single-variant library via `com.android.kotlin.multiplatform.library`, `minSdk = 24`, `compileSdk = 37`.
 * **iOS / Apple**: `iosX64`, `iosArm64`, `iosSimulatorArm64`.
 * **Linux**: `linuxX64`.
 * **Windows**: `mingwX64`.
@@ -121,8 +121,8 @@ kwhen/
 │       ├── gradle.yml             # CI build & multiplatform test verification matrix
 │       └── deploy.yml             # Release deployment workflow to Maven Central
 ├── gradle/
-│   ├── libs.versions.toml         # Version catalog (Kotlin 2.2.20, AGP 8.12.3, datetime 0.7.1)
-│   └── wrapper/                   # Gradle 9.5.1 wrapper binaries
+│   ├── libs.versions.toml         # Version catalog (Kotlin 2.5.0, AGP 9.5.3, datetime 0.9.1)
+│   └── wrapper/                   # Gradle 9.9.4 wrapper binaries
 ├── kwhen/                         # Core library module
 │   ├── build.gradle.kts           # Multiplatform targets, dependencies, dokka, publishing
 │   └── src/
@@ -166,7 +166,7 @@ kwhen/
 |---|---|---|---|
 | **JVM Tests (Fast)** | `./gradlew jvmTest` | Compiles and executes tests on JVM in ~1 second. | **Primary inner loop**: Run after every code modification. |
 | **All Platform Tests** | `./gradlew allTests` | Runs tests across all configured desktop/simulator targets. | Before opening a PR or finalizing larger changes. |
-| **Android Unit Tests** | `./gradlew testDebugUnitTest` | Runs Android unit tests. | Verifying Android-specific target behaviors. |
+| **Android Unit Tests** | `./gradlew testAndroidHostTest` | Runs Android host-side (unit) tests. | Verifying Android-specific target behaviors. |
 | **Linux Tests** | `./gradlew linuxX64Test` | Runs Native tests on Linux. | CI environment verification. |
 | **iOS Tests** | `./gradlew iosSimulatorArm64Test` | Runs Native tests on macOS for iOS Simulator. | macOS environment verification. |
 | **Full Build & Check** | `./gradlew check` | Runs all verification tasks and linting. | Comprehensive pre-flight check. |

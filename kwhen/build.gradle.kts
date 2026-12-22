@@ -2,11 +2,10 @@ import com.vanniktech.maven.publish.JavadocJar
 import com.vanniktech.maven.publish.KotlinMultiplatform
 import com.vanniktech.maven.publish.SourcesJar
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.androidLibrary)
+    alias(libs.plugins.androidKotlinMultiplatformLibrary)
     alias(libs.plugins.dokka)
     alias(libs.plugins.maven.publish)
     id("signing")
@@ -16,16 +15,23 @@ plugins {
 
 kotlin {
     applyDefaultHierarchyTemplate()
-    jvm()
-
-    androidTarget {
-        publishLibraryVariants("release")
-
-        tasks.withType<KotlinJvmCompile>().configureEach {
-            compilerOptions {
-                jvmTarget.set(JvmTarget.DEFAULT)
-            }
+    jvm {
+        compilerOptions {
+            jvmTarget.set(JvmTarget.DEFAULT)
         }
+    }
+
+    android {
+        namespace = "io.github.pahinaa"
+        compileSdk = 37
+        minSdk = 24
+
+        compilerOptions {
+            jvmTarget.set(JvmTarget.DEFAULT)
+        }
+
+        // runs commonTest on the JVM against the Android target
+        withHostTest {}
     }
 
     iosX64()
@@ -60,14 +66,6 @@ tasks.withType<Test> {
     }
 }
 
-android {
-    namespace = "io.github.pahinaa"
-    compileSdk = 37
-    defaultConfig {
-        minSdk = 24
-    }
-}
-
 /**
  * https://vanniktech.github.io/gradle-maven-publish-plugin/central/
  * follow to publish
@@ -86,7 +84,6 @@ mavenPublishing {
         KotlinMultiplatform(
             javadocJar = JavadocJar.Dokka("dokkaGenerate"),
             sourcesJar = SourcesJar.Sources(),
-            androidVariantsToPublish = listOf("debug", "release"),
         )
     )
 
