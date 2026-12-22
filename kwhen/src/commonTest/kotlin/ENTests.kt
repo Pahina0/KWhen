@@ -799,7 +799,7 @@ class ENTests {
         // Thu Mar 27 2025 16:46:48.065
         TimeParser(
             ENConfig(
-                timeZone = TimeZoneContext.System.get("US/Eastern")
+                timeZone = TimeZoneContext.System.get("America/New_York")
             ),
             clock = fixedClock(1743108408065)
         ).parse("something is happening at 5").let {
@@ -814,7 +814,7 @@ class ENTests {
         // Thu Mar 27 2025 16:46:48.065
         TimeParser(
             ENConfig(
-                timeZone = TimeZoneContext.System.get("US/Eastern")
+                timeZone = TimeZoneContext.System.get("America/New_York")
             ),
             clock = fixedClock(1743108408065)
         ).parse("something is happening at 4").let {
@@ -832,7 +832,7 @@ class ENTests {
         // Thu Mar 27 2025 16:46:48.065
         TimeParser(
             ENConfig(
-                timeZone = TimeZoneContext.System.get("US/Eastern")
+                timeZone = TimeZoneContext.System.get("America/New_York")
             ),
             clock = fixedClock(1743108408065)
         ).parse("something is happening at 4:18").let {
@@ -851,7 +851,7 @@ class ENTests {
         // Sat Dec 31 2022 23:11:00.000
         TimeParser(
             ENConfig(
-                timeZone = TimeZoneContext.System.get("US/Eastern")
+                timeZone = TimeZoneContext.System.get("America/New_York")
             ),
             clock = fixedClock(1672546260000)
         ).parse("december is no more at 1").let {
