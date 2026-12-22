@@ -2194,6 +2194,43 @@ class ENTests {
     }
 
     @Test
+    fun testClockEndFollowsWeekdayStart() {
+        // the reference time is Wednesday 2025-06-11; the end must move to the weekday with the start
+        val tuesday = listOf(LocalDateTime(2025, 6, 17, 9, 0) to LocalDateTime(2025, 6, 17, 17, 0))
+        assertEquals(tuesday, occurrencesOf("on tuesday from 9am to 5pm"))
+        assertEquals(tuesday, occurrencesOf("tuesday 9am to 5pm"))
+        assertEquals(tuesday, occurrencesOf("from 9am to 5pm on tuesday"))
+
+        occurrenceParser.parse("every other tuesday from 9am to 5pm").single().let {
+            assertEquals(LocalDateTime(2025, 6, 17, 9, 0), it.start)
+            assertEquals(LocalDateTime(2025, 6, 17, 17, 0), it.end)
+            assertEquals(2, it.recurrence?.interval)
+        }
+
+        // overnight: ends early on the day after the weekday
+        assertEquals(
+            listOf(LocalDateTime(2025, 6, 13, 22, 0) to LocalDateTime(2025, 6, 14, 2, 0)),
+            occurrencesOf("on friday from 10pm to 2am")
+        )
+
+        // today's weekday does not move
+        assertEquals(
+            listOf(LocalDateTime(2025, 6, 11, 9, 0) to LocalDateTime(2025, 6, 11, 17, 0)),
+            occurrencesOf("on wednesday from 9am to 5pm")
+        )
+
+        // durations already counted from the weekday and stay as they were
+        assertEquals(
+            listOf(LocalDateTime(2025, 6, 13, 9, 0) to LocalDateTime(2025, 6, 13, 11, 0)),
+            occurrencesOf("on friday at 9am for 2 hours")
+        )
+        assertEquals(
+            listOf(LocalDateTime(2025, 6, 13, 23, 0) to LocalDateTime(2025, 6, 14, 1, 0)),
+            occurrencesOf("friday at 11pm for 2 hours")
+        )
+    }
+
+    @Test
     fun testRecurrenceDateTimeUnit() {
         occurrenceParser.parse("every other tuesday").single().let {
             assertEquals(TimeUnit.WEEK, it.recurrence?.unit)

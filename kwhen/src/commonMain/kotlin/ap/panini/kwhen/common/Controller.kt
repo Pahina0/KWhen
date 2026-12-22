@@ -7,6 +7,7 @@ import ap.panini.kwhen.util.copy
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.number
 import kotlinx.datetime.plus
 
@@ -217,6 +218,11 @@ internal abstract class Controller(open val config: Config) {
                             val nextStart = st.first().copy(date = st.first().date.plus(1, kotlinx.datetime.DateTimeUnit.DAY))
                             val resolvedEndDateTime = ap.panini.kwhen.util.resolveDayOfWeek(nextStart, et.dayOfWeek)
                             et = et.copy(date = resolvedEndDateTime.date)
+                        } else if (date.tagsTimeEnd.none { it in dateFields }) {
+                            // A clock end ("to 5pm") was worked out on the reference date, before the weekday moved
+                            // the start ("on tuesday from 9am"): move the end by the same number of days.
+                            val shift = date.startTime.date.daysUntil(st.first().date)
+                            et = et.copy(date = et.date.plus(shift, DateTimeUnit.DAY))
                         }
                     }
                     ret += ParsedDraft(
@@ -234,6 +240,9 @@ internal abstract class Controller(open val config: Config) {
         }
         return allRet.reduce { l, r -> l union r }.sortedBy { it.range.first }
     }
+
+    /** End fields that pin an end to a particular date rather than just a time of day. */
+    private val dateFields = setOf(TimeUnit.DAY, TimeUnit.WEEK, TimeUnit.MONTH, TimeUnit.YEAR)
 
     private fun dayOfWeek(start: LocalDateTime, day: DayOfWeek): LocalDateTime =
         ap.panini.kwhen.util.resolveDayOfWeek(start, day)
