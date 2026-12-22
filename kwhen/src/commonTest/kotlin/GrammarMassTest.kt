@@ -118,7 +118,7 @@ class GrammarMassTest {
                     }
 
                     val item = parsed.first()
-                    val actual = item.startTime.first()
+                    val actual = item.start
                     val expected = LocalDateTime(
                         date.expectedYear,
                         date.expectedMonth,
@@ -133,8 +133,8 @@ class GrammarMassTest {
                     }
 
                     val expectedTags = date.expectedTags + time.expectedTags
-                    if (item.tagsTimeStart != expectedTags) {
-                        failures += "TAGS MISMATCH on '$sentence': expected $expectedTags, got ${item.tagsTimeStart}"
+                    if (item.specifiedStart != expectedTags) {
+                        failures += "TAGS MISMATCH on '$sentence': expected $expectedTags, got ${item.specifiedStart}"
                     }
                 }
             }
@@ -225,7 +225,7 @@ class GrammarMassTest {
                         zone
                     ).toLocalDateTime(zone)
 
-                    val actualTime = parsed[0].startTime.first()
+                    val actualTime = parsed[0].start
                     if (actualTime != expectedTime) {
                         failures += "OFFSET MISMATCH on '$sentence': expected $expectedTime, got $actualTime"
                     }
@@ -254,7 +254,7 @@ class GrammarMassTest {
                 continue
             }
             val expected = anchorDateTime.toInstant(zone).plus(period, zone).toLocalDateTime(zone)
-            val actual = parsed[0].startTime.first()
+            val actual = parsed[0].start
             if (actual != expected) {
                 failures += "PARTIAL MATH MISMATCH on '$sentence': expected $expected, got $actual"
             }
@@ -309,14 +309,14 @@ class GrammarMassTest {
                         }
 
                         val item = parsed[0]
-                        if (item.startTime.first().hour != startHr) {
-                            failures += "START HOUR MISMATCH on '$sentence': expected $startHr, got ${item.startTime.first().hour}"
+                        if (item.start.hour != startHr) {
+                            failures += "START HOUR MISMATCH on '$sentence': expected $startHr, got ${item.start.hour}"
                         }
-                        if (item.endTime?.hour != endHr) {
-                            failures += "END HOUR MISMATCH on '$sentence': expected $endHr, got ${item.endTime?.hour}"
+                        if (item.end?.hour != endHr) {
+                            failures += "END HOUR MISMATCH on '$sentence': expected $endHr, got ${item.end?.hour}"
                         }
-                        if (item.repeatTag != recExpected.first || item.repeatOften != recExpected.second) {
-                            failures += "REPEAT MISMATCH on '$sentence': expected $recExpected, got (${item.repeatTag}, ${item.repeatOften})"
+                        if (item.recurrence?.let { it.unit to it.interval } != recExpected) {
+                            failures += "REPEAT MISMATCH on '$sentence': expected $recExpected, got ${item.recurrence}"
                         }
                     }
                 }
@@ -459,11 +459,11 @@ class GrammarMassTest {
                 if (!actual.text.trim().equals(expr, ignoreCase = true)) {
                     failures += "DISTRACTOR TEXT CORRUPTION on '$sentence': expected '$expr', got '${actual.text.trim()}'"
                 }
-                if (actual.startTime != expected.startTime) {
-                    failures += "DISTRACTOR START_TIME CORRUPTION on '$sentence': expected ${expected.startTime}, got ${actual.startTime}"
+                if (actual.occurrences.map { it.start } != expected.occurrences.map { it.start }) {
+                    failures += "DISTRACTOR START_TIME CORRUPTION on '$sentence': expected ${expected.occurrences.map { it.start }}, got ${actual.occurrences.map { it.start }}"
                 }
-                if (actual.endTime != expected.endTime) {
-                    failures += "DISTRACTOR END_TIME CORRUPTION on '$sentence': expected ${expected.endTime}, got ${actual.endTime}"
+                if (actual.end != expected.end) {
+                    failures += "DISTRACTOR END_TIME CORRUPTION on '$sentence': expected ${expected.end}, got ${actual.end}"
                 }
             }
         }
@@ -504,10 +504,10 @@ class GrammarMassTest {
                     failures += "NATURAL DURATION COUNT MISMATCH on '$naturalSentence': got ${resNat.size}"
                 } else {
                     val p = resNat.first()
-                    if (p.endTime == null) {
+                    if (p.end == null) {
                         failures += "NATURAL DURATION NULL END on '$naturalSentence'"
-                    } else if (p.endTime <= p.startTime.first()) {
-                        failures += "NATURAL DURATION END <= START on '$naturalSentence': start=${p.startTime.first()} end=${p.endTime}"
+                    } else if (p.end!! <= p.start) {
+                        failures += "NATURAL DURATION END <= START on '$naturalSentence': start=${p.start} end=${p.end}"
                     }
                 }
 
@@ -519,10 +519,10 @@ class GrammarMassTest {
                     failures += "REVERSED DURATION COUNT MISMATCH on '$revSentence': got ${resRev.size}"
                 } else {
                     val p = resRev.first()
-                    if (p.endTime == null) {
+                    if (p.end == null) {
                         failures += "REVERSED DURATION NULL END on '$revSentence'"
-                    } else if (p.endTime <= p.startTime.first()) {
-                        failures += "REVERSED DURATION END <= START on '$revSentence': start=${p.startTime.first()} end=${p.endTime}"
+                    } else if (p.end!! <= p.start) {
+                        failures += "REVERSED DURATION END <= START on '$revSentence': start=${p.start} end=${p.end}"
                     }
                 }
             }
@@ -562,17 +562,17 @@ class GrammarMassTest {
                         continue
                     }
                     val item = parsed.first()
-                    if (item.startTime.first().dayOfWeek != startDow) {
-                        failures += "START DOW MISMATCH on '$sentence': expected $startDow, got ${item.startTime.first().dayOfWeek}"
+                    if (item.start.dayOfWeek != startDow) {
+                        failures += "START DOW MISMATCH on '$sentence': expected $startDow, got ${item.start.dayOfWeek}"
                     }
-                    if (item.endTime == null) {
+                    if (item.end == null) {
                         failures += "END TIME NULL on '$sentence'"
                     } else {
-                        if (item.endTime.dayOfWeek != endDow) {
-                            failures += "END DOW MISMATCH on '$sentence': expected $endDow, got ${item.endTime.dayOfWeek}"
+                        if (item.end!!.dayOfWeek != endDow) {
+                            failures += "END DOW MISMATCH on '$sentence': expected $endDow, got ${item.end!!.dayOfWeek}"
                         }
-                        if (item.endTime <= item.startTime.first()) {
-                            failures += "END <= START on '$sentence': start=${item.startTime.first()}, end=${item.endTime}"
+                        if (item.end!! <= item.start) {
+                            failures += "END <= START on '$sentence': start=${item.start}, end=${item.end}"
                         }
                     }
                 }
@@ -618,7 +618,7 @@ class GrammarMassTest {
             if (res1.size != 1) {
                 failures += "COUNT MISMATCH on '$order1': got ${res1.size}"
             } else {
-                val st = res1.first().startTime.first()
+                val st = res1.first().start
                 if (st.hour != expectedH || st.minute != expectedM) {
                     failures += "TIME MISMATCH on '$order1': expected $expectedH:$expectedM, got ${st.hour}:${st.minute}"
                 }
@@ -631,7 +631,7 @@ class GrammarMassTest {
             if (res2.size != 1) {
                 failures += "COUNT MISMATCH on '$order2': got ${res2.size}"
             } else {
-                val st = res2.first().startTime.first()
+                val st = res2.first().start
                 if (st.hour != expectedH || st.minute != expectedM) {
                     failures += "TIME MISMATCH on '$order2': expected $expectedH:$expectedM, got ${st.hour}:${st.minute}"
                 }

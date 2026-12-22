@@ -43,7 +43,7 @@ class MetamorphicMassTest {
                             continue
                         }
 
-                        val resolved = parsed[0].startTime.first()
+                        val resolved = parsed[0].start
                         val resolvedInst = resolved.toInstant(utc)
                         val diffMinutes = (resolvedInst - anchorInst).inWholeMinutes
 
@@ -96,16 +96,16 @@ class MetamorphicMassTest {
             totalCases++
             val tmrw = parser.parse("See you tomorrow")
             val expectedTmrw = anchor.date.plus(1, DateTimeUnit.DAY)
-            if (tmrw.size != 1 || tmrw[0].startTime.first().date != expectedTmrw) {
-                failures += "TOMORROW MISMATCH at $anchor: expected $expectedTmrw, got ${tmrw.firstOrNull()?.startTime}"
+            if (tmrw.size != 1 || tmrw[0].start.date != expectedTmrw) {
+                failures += "TOMORROW MISMATCH at $anchor: expected $expectedTmrw, got ${tmrw.firstOrNull()?.occurrences?.map { it.start }}"
             }
 
             // 2. "next week" -> anchor.date + 7 days
             totalCases++
             val nextWeek = parser.parse("See you next week")
             val expectedNextWeek = anchor.date.plus(7, DateTimeUnit.DAY)
-            if (nextWeek.size != 1 || nextWeek[0].startTime.first().date != expectedNextWeek) {
-                failures += "NEXT WEEK MISMATCH at $anchor: expected $expectedNextWeek, got ${nextWeek.firstOrNull()?.startTime}"
+            if (nextWeek.size != 1 || nextWeek[0].start.date != expectedNextWeek) {
+                failures += "NEXT WEEK MISMATCH at $anchor: expected $expectedNextWeek, got ${nextWeek.firstOrNull()?.occurrences?.map { it.start }}"
             }
 
             // 3. All 7 weekdays
@@ -116,7 +116,7 @@ class MetamorphicMassTest {
                     failures += "WEEKDAY SIZE MISMATCH at $anchor for '$dayName': got ${res.size}"
                     continue
                 }
-                val actual = res[0].startTime.first()
+                val actual = res[0].start
                 if (actual.dayOfWeek != expectedDow) {
                     failures += "WEEKDAY MISMATCH at $anchor for '$dayName': expected $expectedDow, got ${actual.dayOfWeek} ($actual)"
                 }
@@ -172,7 +172,7 @@ class MetamorphicMassTest {
                             failures += "DST SIZE MISMATCH ($zone, anchor=$anchor, $dayName): got ${parsed.size}"
                             continue
                         }
-                        val actual = parsed[0].startTime.first()
+                        val actual = parsed[0].start
                         if (actual.dayOfWeek != expectedDow) {
                             failures += "DST DOW MISMATCH ($zone, anchor=$anchor, $dayName): expected $expectedDow, got ${actual.dayOfWeek} ($actual)"
                         }
@@ -258,17 +258,17 @@ class MetamorphicMassTest {
                     }
 
                     val item = parsed.first()
-                    if (item.startTime != baseline.startTime) {
-                        failures += "START_TIME INVARIANT VIOLATION on '$input': expected ${baseline.startTime}, got ${item.startTime}"
+                    if (item.occurrences.map { it.start } != baseline.occurrences.map { it.start }) {
+                        failures += "START_TIME INVARIANT VIOLATION on '$input': expected ${baseline.occurrences.map { it.start }}, got ${item.occurrences.map { it.start }}"
                     }
-                    if (item.endTime != baseline.endTime) {
-                        failures += "END_TIME INVARIANT VIOLATION on '$input': expected ${baseline.endTime}, got ${item.endTime}"
+                    if (item.end != baseline.end) {
+                        failures += "END_TIME INVARIANT VIOLATION on '$input': expected ${baseline.end}, got ${item.end}"
                     }
-                    if (item.tagsTimeStart != baseline.tagsTimeStart) {
-                        failures += "TAGS INVARIANT VIOLATION on '$input': expected ${baseline.tagsTimeStart}, got ${item.tagsTimeStart}"
+                    if (item.specifiedStart != baseline.specifiedStart) {
+                        failures += "TAGS INVARIANT VIOLATION on '$input': expected ${baseline.specifiedStart}, got ${item.specifiedStart}"
                     }
-                    if (item.repeatTag != baseline.repeatTag || item.repeatOften != baseline.repeatOften) {
-                        failures += "REPEAT INVARIANT VIOLATION on '$input': expected (${baseline.repeatTag}, ${baseline.repeatOften}), got (${item.repeatTag}, ${item.repeatOften})"
+                    if (item.recurrence?.unit != baseline.recurrence?.unit || item.recurrence?.interval != baseline.recurrence?.interval) {
+                        failures += "REPEAT INVARIANT VIOLATION on '$input': expected (${baseline.recurrence?.unit}, ${baseline.recurrence?.interval}), got (${item.recurrence?.unit}, ${item.recurrence?.interval})"
                     }
                     if (item.text != input.substring(item.range)) {
                         failures += "SUBSTRING MISMATCH on '$input': item.text='${item.text}' != substring='${input.substring(item.range)}'"

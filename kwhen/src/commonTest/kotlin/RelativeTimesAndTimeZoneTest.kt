@@ -28,7 +28,7 @@ class RelativeTimesAndTimeZoneTest {
         ).let {
             assertEquals(
                 1740281640000 + 1.days.inWholeMilliseconds,
-                it.first().startTime.first().toInstant(TimeZoneContext.System.get("Europe/Belgrade"), TransitionHandler.USE_OFFSET_BEFORE)
+                it.first().start.toInstant(TimeZoneContext.System.get("Europe/Belgrade"), TransitionHandler.USE_OFFSET_BEFORE)
                     .toEpochMilliseconds()
             )
 
@@ -52,10 +52,10 @@ class RelativeTimesAndTimeZoneTest {
             clock = fixedClock(beforeSpringForward)
         ).parse("We have a meeting on Monday").let {
             assertEquals(1, it.size)
-            assertEquals(kotlinx.datetime.DayOfWeek.MONDAY, it[0].startTime.first().dayOfWeek)
+            assertEquals(kotlinx.datetime.DayOfWeek.MONDAY, it[0].start.dayOfWeek)
             assertEquals(
                 LocalDateTime(2025, 3, 10, 0, 30, 0),
-                it[0].startTime.first(),
+                it[0].start,
                 "Across DST spring-forward, 'on Monday' should keep wall-clock time 00:30 instead of drifting to 01:30"
             )
         }
@@ -74,12 +74,12 @@ class RelativeTimesAndTimeZoneTest {
             assertEquals(1, it.size)
             assertEquals(
                 kotlinx.datetime.DayOfWeek.FRIDAY,
-                it[0].startTime.first().dayOfWeek,
+                it[0].start.dayOfWeek,
                 "Across DST fall-back from 00:30, 'on Friday' should land on Friday, not Thursday 23:30"
             )
             assertEquals(
                 LocalDateTime(2025, 11, 7, 0, 30, 0),
-                it[0].startTime.first()
+                it[0].start
             )
         }
     }
@@ -95,13 +95,13 @@ class RelativeTimesAndTimeZoneTest {
 
         assertEquals(
             LocalDateTime(2025, 6, 12, 8, 0, 0),
-            parser.parse("see you tomorrow").first().startTime.first()
+            parser.parse("see you tomorrow").first().start
         )
 
         current = LocalDateTime(2025, 6, 13, 8, 0, 0).toInstant(TimeZone.UTC)
         assertEquals(
             LocalDateTime(2025, 6, 14, 8, 0, 0),
-            parser.parse("see you tomorrow").first().startTime.first(),
+            parser.parse("see you tomorrow").first().start,
             "the same parser instance must resolve 'tomorrow' against the time of the call"
         )
     }
@@ -116,7 +116,7 @@ class RelativeTimesAndTimeZoneTest {
 
         assertEquals(
             LocalDateTime(2030, 2, 1, 20, 15, 0),
-            parser.parse("see you tomorrow", now = now).first().startTime.first()
+            parser.parse("see you tomorrow", now = now).first().start
         )
     }
 

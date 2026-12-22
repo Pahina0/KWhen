@@ -457,31 +457,31 @@ class ENTests {
     fun testProcessList() {
         parserFinal.parse("i will go swim on every other 9th  10th, 12th").let {
             assertEquals("on every other 9th  10th, 12th", it[0].text.trim())
-            assertEquals(3, it[0].startTime.size)
-            assertEquals(TimeUnit.MONTH, it[0].repeatTag)
-            assertEquals(2, it[0].repeatOften)
+            assertEquals(3, it[0].occurrences.size)
+            assertEquals(TimeUnit.MONTH, it[0].recurrence?.unit)
+            assertEquals(2, it[0].recurrence?.interval)
         }
 
         parserFinal.parse("i swim every mon, tues and fri").let {
             assertEquals("every mon, tues and fri", it[0].text.trim())
-            assertEquals(3, it[0].startTime.size)
-            assertEquals(setOf(TimeUnit.WEEK), it[0].tagsTimeStart)
-            assertEquals(TimeUnit.WEEK, it[0].repeatTag)
-            assertEquals(1, it[0].repeatOften)
+            assertEquals(3, it[0].occurrences.size)
+            assertEquals(setOf(TimeUnit.WEEK), it[0].specifiedStart)
+            assertEquals(TimeUnit.WEEK, it[0].recurrence?.unit)
+            assertEquals(1, it[0].recurrence?.interval)
         }
 
         parserFinal.parse("the world is boring every june, jul, and aug").let {
             assertEquals("every june, jul, and aug", it[0].text.trim())
-            assertEquals(3, it[0].startTime.size)
-            assertEquals(setOf(TimeUnit.MONTH), it[0].tagsTimeStart)
-            assertEquals(TimeUnit.YEAR, it[0].repeatTag)
-            assertEquals(1, it[0].repeatOften)
+            assertEquals(3, it[0].occurrences.size)
+            assertEquals(setOf(TimeUnit.MONTH), it[0].specifiedStart)
+            assertEquals(TimeUnit.YEAR, it[0].recurrence?.unit)
+            assertEquals(1, it[0].recurrence?.interval)
         }
 
         parserFinal.parse("the 4th, 5th 6th, 19th, and 20th and may").let {
             assertEquals(2, it.size)
-            assertEquals(5, it[0].startTime.size)
-            assertEquals(setOf(TimeUnit.DAY), it[0].tagsTimeStart)
+            assertEquals(5, it[0].occurrences.size)
+            assertEquals(setOf(TimeUnit.DAY), it[0].specifiedStart)
         }
     }
 
@@ -491,50 +491,50 @@ class ENTests {
             assertEquals("30 minutes after 6", it[0].text.trim())
             assertEquals(
                 dateTime.startTime.run { copy(hour = 6, minute = 30) },
-                it[0].startTime.first()
+                it[0].start
             )
         }
         parserFinal.parse("Jul 9 is going to be crazy").let {
             assertEquals(1, it.size)
             assertEquals("Jul 9", it[0].text.trim())
-            assertEquals(1, it[0].startTime.size)
+            assertEquals(1, it[0].occurrences.size)
             assertEquals(
                 dateTime.startTime.run { copy(monthNumber = 7, dayOfMonth = 9) },
-                it[0].startTime.first()
+                it[0].start
             )
-            assertEquals(setOf(TimeUnit.MONTH, TimeUnit.DAY), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.MONTH, TimeUnit.DAY), it[0].specifiedStart)
         }
 
         parserFinal.parse("Today I will go swim").let {
             assertEquals("Today", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.DAY), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.DAY), it[0].specifiedStart)
         }
 
         parserFinal.parse("At 9 there is special food").let {
             assertEquals("At 9", it[0].text.trim())
-            assertContains(it[0].tagsTimeStart, TimeUnit.HOUR)
-            assertContains(it[0].tagsTimeStart, TimeUnit.MINUTE)
+            assertContains(it[0].specifiedStart, TimeUnit.HOUR)
+            assertContains(it[0].specifiedStart, TimeUnit.MINUTE)
         }
 
 
         parserFinal.parse("There is an event in 24 hrs").let {
             assertEquals("in 24 hrs", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.HOUR), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.HOUR), it[0].specifiedStart)
         }
 
         parserFinal.parse("on feb 31st 2025").let {
             assertEquals("on feb 31st 2025", it[0].text)
-            assertEquals(setOf(TimeUnit.MONTH, TimeUnit.DAY, TimeUnit.YEAR), it[0].tagsTimeStart)
-            assertEquals(3, it[0].startTime.first().day)
-            assertEquals(3, it[0].startTime.first().month.number)
-            assertEquals(2025, it[0].startTime.first().year)
+            assertEquals(setOf(TimeUnit.MONTH, TimeUnit.DAY, TimeUnit.YEAR), it[0].specifiedStart)
+            assertEquals(3, it[0].start.day)
+            assertEquals(3, it[0].start.month.number)
+            assertEquals(2025, it[0].start.year)
         }
 
         parserFinal.parse("Im going to swim at 9:18").let {
             assertEquals("at 9:18", it[0].text.trim())
-            assertContains(it[0].tagsTimeStart, TimeUnit.HOUR)
-            assertContains(it[0].tagsTimeStart, TimeUnit.MINUTE)
-            assertEquals(18, it[0].startTime.first().minute)
+            assertContains(it[0].specifiedStart, TimeUnit.HOUR)
+            assertContains(it[0].specifiedStart, TimeUnit.MINUTE)
+            assertEquals(18, it[0].start.minute)
         }
     }
 
@@ -542,22 +542,22 @@ class ENTests {
     fun testTimeFullWithRepeat() {
         parserFinal.parse("he has school from 4am to 8pm every day").let {
             assertEquals("from 4am to 8pm every day", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.HOUR, TimeUnit.MINUTE), it[0].tagsTimeStart)
-            assertEquals(setOf(TimeUnit.HOUR, TimeUnit.MINUTE), it[0].tagsTimeEnd)
-            assertEquals(1, it[0].repeatOften)
-            assertEquals(TimeUnit.DAY, it[0].repeatTag)
+            assertEquals(setOf(TimeUnit.HOUR, TimeUnit.MINUTE), it[0].specifiedStart)
+            assertEquals(setOf(TimeUnit.HOUR, TimeUnit.MINUTE), it[0].specifiedEnd)
+            assertEquals(1, it[0].recurrence?.interval)
+            assertEquals(TimeUnit.DAY, it[0].recurrence?.unit)
         }
 
         parserFinal.parse("I have a meeting that recurs every other day").let {
             assertEquals("that recurs every other day", it[0].text.trim())
-            assertEquals(2, it[0].repeatOften)
-            assertEquals(TimeUnit.DAY, it[0].repeatTag)
+            assertEquals(2, it[0].recurrence?.interval)
+            assertEquals(TimeUnit.DAY, it[0].recurrence?.unit)
         }
 
         parserFinal.parse("there is a big party recurring every month").let {
             assertEquals("recurring every month", it[0].text.trim())
-            assertEquals(1, it[0].repeatOften)
-            assertEquals(TimeUnit.MONTH, it[0].repeatTag)
+            assertEquals(1, it[0].recurrence?.interval)
+            assertEquals(TimeUnit.MONTH, it[0].recurrence?.unit)
         }
     }
 
@@ -565,16 +565,16 @@ class ENTests {
     fun testRelativeTimes() {
         parserFinal.parse("i will sleep 30 min from 9am").let {
             assertEquals("30 min from 9am", it.first().text)
-            assertEquals(setOf(TimeUnit.HOUR, TimeUnit.MINUTE), it[0].tagsTimeStart)
-            assertEquals(9, it[0].startTime.first().hour)
-            assertEquals(30, it[0].startTime.first().minute)
+            assertEquals(setOf(TimeUnit.HOUR, TimeUnit.MINUTE), it[0].specifiedStart)
+            assertEquals(9, it[0].start.hour)
+            assertEquals(30, it[0].start.minute)
         }
 
         parserFinal.parse("there is a big party 2 days from jul 31st").let {
             assertEquals("2 days from jul 31st", it.first().text)
-            assertEquals(setOf(TimeUnit.DAY, TimeUnit.MONTH), it[0].tagsTimeStart)
-            assertEquals(2, it[0].startTime.first().day)
-            assertEquals(8, it[0].startTime.first().month.number)
+            assertEquals(setOf(TimeUnit.DAY, TimeUnit.MONTH), it[0].specifiedStart)
+            assertEquals(2, it[0].start.day)
+            assertEquals(8, it[0].start.month.number)
         }
     }
 
@@ -582,20 +582,20 @@ class ENTests {
     fun testPartialTime() {
         parserFinal.parse("I gotta leave in half an hour!").also {
             assertEquals("in half an hour", it.first().text.trim())
-            assertEquals(setOf(TimeUnit.HOUR), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.HOUR), it[0].specifiedStart)
         }
 
         parserFinal.parse("There is a huge party every quarter year").also {
             assertEquals("every quarter year", it.first().text.trim())
-            assertEquals(TimeUnit.MONTH, it[0].repeatTag)
-            assertEquals(3, it[0].repeatOften)
+            assertEquals(TimeUnit.MONTH, it[0].recurrence?.unit)
+            assertEquals(3, it[0].recurrence?.interval)
         }
 
 
         parserFinal.parse("a bit of time passes every half minute.").also {
             assertEquals("every half minute", it.first().text.trim())
-            assertEquals(TimeUnit.SECOND, it[0].repeatTag)
-            assertEquals(30, it[0].repeatOften)
+            assertEquals(TimeUnit.SECOND, it[0].recurrence?.unit)
+            assertEquals(30, it[0].recurrence?.interval)
         }
 
         val fixedAnchor = LocalDateTime(2025, 6, 11, 10, 0, 0)
@@ -607,7 +607,7 @@ class ENTests {
             assertEquals(1, it.size)
             assertEquals(
                 LocalDateTime(2025, 6, 11, 22, 0, 0),
-                it[0].startTime.first(),
+                it[0].start,
                 "'in half a day' should add 12 hours, not 30 hours"
             )
         }
@@ -616,7 +616,7 @@ class ENTests {
             assertEquals(1, it.size)
             assertEquals(
                 LocalDateTime(2025, 6, 11, 16, 0, 0),
-                it[0].startTime.first(),
+                it[0].start,
                 "'in a quarter of a day' should add 6 hours, not 15 hours"
             )
         }
@@ -625,7 +625,7 @@ class ENTests {
             assertEquals(1, it.size)
             assertEquals(
                 LocalDateTime(2025, 6, 14, 22, 0, 0),
-                it[0].startTime.first(),
+                it[0].start,
                 "'in half a week' should add 84 hours (3.5 days), not 210 hours"
             )
         }
@@ -653,8 +653,8 @@ class ENTests {
 
         parserFinal.parse("Have a meeting bi-monthly").let {
             assertEquals("bi-monthly", it[0].text)
-            assertEquals(2, it[0].repeatOften)
-            assertEquals(TimeUnit.MONTH, it[0].repeatTag)
+            assertEquals(2, it[0].recurrence?.interval)
+            assertEquals(TimeUnit.MONTH, it[0].recurrence?.unit)
         }
 
     }
@@ -663,37 +663,37 @@ class ENTests {
     fun testRangeDuration() {
         parserFinal.parse("go swim every 8pm for 3 days from the third of jun").let {
             assertEquals("every 8pm for 3 days from the third of jun", it[0].text.trim())
-            assertEquals(1, it[0].repeatOften)
-            assertEquals(TimeUnit.DAY, it[0].repeatTag)
-            it[0].startTime[0].let { time ->
+            assertEquals(1, it[0].recurrence?.interval)
+            assertEquals(TimeUnit.DAY, it[0].recurrence?.unit)
+            it[0].start.let { time ->
                 assertEquals(20, time.hour)
                 assertEquals(6, time.month.number)
                 assertEquals(3, time.day)
             }
 
-            it[0].endTime!!.let { time ->
+            it[0].end!!.let { time ->
                 assertEquals(6, time.month.number)
                 assertEquals(6, time.day)
             }
         }
 
         parserFinal.parse("I will go party for a month starting from 04/3").let {
-            assertEquals(5, it[0].endTime!!.month.number)
-            assertEquals(4, it[0].startTime[0].month.number)
+            assertEquals(5, it[0].end!!.month.number)
+            assertEquals(4, it[0].start.month.number)
         }
 
         parserFinal.parse("he had to go to the hospital at 3pm every other day for 2 years from june 2023")
             .let {
                 assertEquals("at 3pm every other day for 2 years from june 2023", it[0].text.trim())
-                assertEquals(2, it[0].repeatOften)
-                assertEquals(TimeUnit.DAY, it[0].repeatTag)
-                it[0].startTime[0].let { time ->
+                assertEquals(2, it[0].recurrence?.interval)
+                assertEquals(TimeUnit.DAY, it[0].recurrence?.unit)
+                it[0].start.let { time ->
                     assertEquals(15, time.hour)
                     assertEquals(6, time.month.number)
                     assertEquals(2023, time.year)
                 }
 
-                it[0].endTime!!.let { time ->
+                it[0].end!!.let { time ->
                     assertEquals(6, time.month.number)
                     assertEquals(2025, time.year)
                 }
@@ -704,29 +704,29 @@ class ENTests {
     fun testNext() {
         parserFinal.parse("I have to go do something next week").let {
             assertEquals("next week", it.first().text.trim())
-            assertEquals(setOf(TimeUnit.WEEK), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.WEEK), it[0].specifiedStart)
             assertEquals(
                 listOf(dateTime.startTime.run { copy(date.plus(7, DateTimeUnit.DAY)) }),
-                it[0].startTime
+                it[0].occurrences.map { it.start }
             )
         }
 
         parserFinal.parse("Next month there is a big party i have to go to!").let {
             assertEquals("Next month", it.first().text.trim())
-            assertEquals(setOf(TimeUnit.MONTH), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.MONTH), it[0].specifiedStart)
             assertEquals(
                 listOf(dateTime.startTime.run { copy(date.plus(1, DateTimeUnit.MONTH)) }),
-                it[0].startTime
+                it[0].occurrences.map { it.start }
             )
         }
 
 
         parserFinal.parse("the movie coming out next year will be the best").let {
             assertEquals("next year", it.first().text.trim())
-            assertEquals(setOf(TimeUnit.YEAR), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.YEAR), it[0].specifiedStart)
             assertEquals(
                 listOf(dateTime.startTime.run { copy(date.plus(1, DateTimeUnit.YEAR)) }),
-                it[0].startTime
+                it[0].occurrences.map { it.start }
             )
         }
     }
@@ -738,8 +738,8 @@ class ENTests {
         parserFinal.parse("I need to go 2 jul 4th").let {
             it.first().let { parsed ->
                 assertEquals("2 jul", parsed.text.trim())
-                assertEquals(setOf(TimeUnit.DAY, TimeUnit.MONTH), parsed.tagsTimeStart)
-                parsed.startTime[0].let { time ->
+                assertEquals(setOf(TimeUnit.DAY, TimeUnit.MONTH), parsed.specifiedStart)
+                parsed.start.let { time ->
                     assertEquals(7, time.month.number)
                     assertEquals(2, time.day)
                 }
@@ -747,8 +747,8 @@ class ENTests {
             }
             it[1].let { parsed ->
                 assertEquals("jul 4th", parsed.text.trim())
-                assertEquals(setOf(TimeUnit.DAY, TimeUnit.MONTH), parsed.tagsTimeStart)
-                parsed.startTime[0].let { time ->
+                assertEquals(setOf(TimeUnit.DAY, TimeUnit.MONTH), parsed.specifiedStart)
+                parsed.start.let { time ->
                     assertEquals(7, time.month.number)
                     assertEquals(4, time.day)
                 }
@@ -760,8 +760,8 @@ class ENTests {
         parserFinal.parse("june 9 may was truly a day to remember").let {
             it.first().let { parsed ->
                 assertEquals("june 9", parsed.text.trim())
-                assertEquals(setOf(TimeUnit.DAY, TimeUnit.MONTH), parsed.tagsTimeStart)
-                parsed.startTime[0].let { time ->
+                assertEquals(setOf(TimeUnit.DAY, TimeUnit.MONTH), parsed.specifiedStart)
+                parsed.start.let { time ->
                     assertEquals(6, time.month.number)
                     assertEquals(9, time.day)
                 }
@@ -770,8 +770,8 @@ class ENTests {
 
             it[1].let { parsed ->
                 assertEquals("9 may", parsed.text.trim())
-                assertEquals(setOf(TimeUnit.DAY, TimeUnit.MONTH), parsed.tagsTimeStart)
-                parsed.startTime[0].let { time ->
+                assertEquals(setOf(TimeUnit.DAY, TimeUnit.MONTH), parsed.specifiedStart)
+                parsed.start.let { time ->
                     assertEquals(5, time.month.number)
                     assertEquals(9, time.day)
                 }
@@ -782,9 +782,9 @@ class ENTests {
         parserFinal.parse("18:25 9 crashed version 0.0.4").let {
             it.first().let { parsed ->
                 assertEquals("18:25", parsed.text.trim())
-                assertContains(parsed.tagsTimeStart, TimeUnit.HOUR)
-                assertContains(parsed.tagsTimeStart, TimeUnit.MINUTE)
-                parsed.startTime[0].let { time ->
+                assertContains(parsed.specifiedStart, TimeUnit.HOUR)
+                assertContains(parsed.specifiedStart, TimeUnit.MINUTE)
+                parsed.start.let { time ->
                     assertEquals(18, time.hour)
                     assertEquals(25, time.minute)
                 }
@@ -805,9 +805,9 @@ class ENTests {
         ).parse("something is happening at 5").let {
             it.first().let { parsed ->
                 assertEquals("at 5", parsed.text.trim())
-                assertEquals(setOf(TimeUnit.HOUR, TimeUnit.MINUTE), parsed.tagsTimeStart)
-                assertEquals(17, parsed.startTime[0].hour)
-                assertEquals(27, parsed.startTime[0].day)
+                assertEquals(setOf(TimeUnit.HOUR, TimeUnit.MINUTE), parsed.specifiedStart)
+                assertEquals(17, parsed.start.hour)
+                assertEquals(27, parsed.start.day)
             }
         }
 
@@ -822,10 +822,10 @@ class ENTests {
                 assertEquals("at 4", parsed.text.trim())
                 assertEquals(
                     setOf(TimeUnit.HOUR, TimeUnit.MINUTE, TimeUnit.DAY),
-                    parsed.tagsTimeStart
+                    parsed.specifiedStart
                 )
-                assertEquals(4, parsed.startTime[0].hour)
-                assertEquals(28, parsed.startTime[0].day)
+                assertEquals(4, parsed.start.hour)
+                assertEquals(28, parsed.start.day)
             }
         }
 
@@ -840,11 +840,11 @@ class ENTests {
                 assertEquals("at 4:18", parsed.text.trim())
                 assertEquals(
                     setOf(TimeUnit.HOUR, TimeUnit.MINUTE, TimeUnit.DAY),
-                    parsed.tagsTimeStart
+                    parsed.specifiedStart
                 )
-                assertEquals(4, parsed.startTime[0].hour)
-                assertEquals(18, parsed.startTime[0].minute)
-                assertEquals(28, parsed.startTime[0].day)
+                assertEquals(4, parsed.start.hour)
+                assertEquals(18, parsed.start.minute)
+                assertEquals(28, parsed.start.day)
             }
         }
 
@@ -864,12 +864,12 @@ class ENTests {
                         TimeUnit.DAY,
                         TimeUnit.MONTH,
                         TimeUnit.YEAR
-                    ), parsed.tagsTimeStart
+                    ), parsed.specifiedStart
                 )
-                assertEquals(1, parsed.startTime[0].hour)
-                assertEquals(1, parsed.startTime[0].day)
-                assertEquals(1, parsed.startTime[0].month.number)
-                assertEquals(2023, parsed.startTime[0].year)
+                assertEquals(1, parsed.start.hour)
+                assertEquals(1, parsed.start.day)
+                assertEquals(1, parsed.start.month.number)
+                assertEquals(2023, parsed.start.year)
             }
         }
 
@@ -877,38 +877,44 @@ class ENTests {
 
     @Test
     fun testMultiStart() {
-        TimeParser().parse("There is a big event on tues and fri at 6pm")[0].let { parsed ->
+        // Wed 11 June 2025 08:00 UTC; occurrences come back earliest first, whatever the order in the text
+        val parser = TimeParser(
+            ENConfig(timeZone = TimeZone.UTC),
+            clock = fixedClock(LocalDateTime(2025, 6, 11, 8, 0, 0).toInstant(TimeZone.UTC).toEpochMilliseconds())
+        )
+
+        parser.parse("There is a big event on tues and fri at 6pm")[0].let { parsed ->
             assertEquals("on tues and fri at 6pm", parsed.text.trim())
             assertEquals(
                 setOf(
                     TimeUnit.HOUR,
                     TimeUnit.MINUTE,
                     TimeUnit.WEEK,
-                ), parsed.tagsTimeStart
+                ), parsed.specifiedStart
             )
-            assertEquals(18, parsed.startTime[0].hour)
-            assertEquals(18, parsed.startTime[1].hour)
-            assertEquals(DayOfWeek.TUESDAY, parsed.startTime[1].dayOfWeek)
-            assertEquals(DayOfWeek.FRIDAY, parsed.startTime[0].dayOfWeek)
+            assertEquals(
+                listOf(LocalDateTime(2025, 6, 13, 18, 0), LocalDateTime(2025, 6, 17, 18, 0)),
+                parsed.occurrences.map { it.start }
+            )
+            assertEquals(DayOfWeek.FRIDAY, parsed.start.dayOfWeek)
+            assertEquals(DayOfWeek.TUESDAY, parsed.occurrences[1].start.dayOfWeek)
         }
 
-        TimeParser().parse("Every monday and thurs at 9:30pm we have a big dinner!")[0].let { parsed ->
+        parser.parse("Every monday and thurs at 9:30pm we have a big dinner!")[0].let { parsed ->
             assertEquals("Every monday and thurs at 9:30pm", parsed.text.trim())
             assertEquals(
                 setOf(
                     TimeUnit.HOUR,
                     TimeUnit.MINUTE,
                     TimeUnit.WEEK,
-                ), parsed.tagsTimeStart
+                ), parsed.specifiedStart
             )
-            assertEquals(21, parsed.startTime[0].hour)
-            assertEquals(21, parsed.startTime[1].hour)
-            assertEquals(30, parsed.startTime[0].minute)
-            assertEquals(30, parsed.startTime[1].minute)
-            assertEquals(1, parsed.repeatOften)
-            assertEquals(TimeUnit.WEEK, parsed.repeatTag)
-            assertEquals(DayOfWeek.THURSDAY, parsed.startTime[0].dayOfWeek)
-            assertEquals(DayOfWeek.MONDAY, parsed.startTime[1].dayOfWeek)
+            assertEquals(
+                listOf(LocalDateTime(2025, 6, 12, 21, 30), LocalDateTime(2025, 6, 16, 21, 30)),
+                parsed.occurrences.map { it.start }
+            )
+            assertEquals(1, parsed.recurrence?.interval)
+            assertEquals(TimeUnit.WEEK, parsed.recurrence?.unit)
         }
     }
 
@@ -918,26 +924,26 @@ class ENTests {
         parserFinal.parse("see you tn").let {
             assertEquals(1, it.size, "'tn' should parse as a time expression")
             assertEquals("tn", it[0].text.trim())
-            assertEquals(config.night, it[0].startTime.first().hour)
-            assertEquals(setOf(TimeUnit.HOUR, TimeUnit.DAY), it[0].tagsTimeStart)
+            assertEquals(config.night, it[0].start.hour)
+            assertEquals(setOf(TimeUnit.HOUR, TimeUnit.DAY), it[0].specifiedStart)
         }
 
         parserFinal.parse("party tonite").let {
             assertEquals(1, it.size, "'tonite' should parse as a time expression")
             assertEquals("tonite", it[0].text.trim())
-            assertEquals(config.night, it[0].startTime.first().hour)
+            assertEquals(config.night, it[0].start.hour)
         }
 
         parserFinal.parse("let's go 2nite").let {
             assertEquals(1, it.size, "'2nite' should parse as a time expression")
             assertEquals("2nite", it[0].text.trim())
-            assertEquals(config.night, it[0].startTime.first().hour)
+            assertEquals(config.night, it[0].start.hour)
         }
 
         parserFinal.parse("meet me 2night").let {
             assertEquals(1, it.size, "'2night' should parse as a time expression")
             assertEquals("2night", it[0].text.trim())
-            assertEquals(config.night, it[0].startTime.first().hour)
+            assertEquals(config.night, it[0].start.hour)
         }
 
         // Today shorthands
@@ -1034,31 +1040,31 @@ class ENTests {
         parserFinal.parse("in 5 mins").let {
             assertEquals(1, it.size)
             assertEquals("in 5 mins", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.MINUTE), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.MINUTE), it[0].specifiedStart)
         }
 
         parserFinal.parse("in 2 hrs").let {
             assertEquals(1, it.size)
             assertEquals("in 2 hrs", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.HOUR), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.HOUR), it[0].specifiedStart)
         }
 
         parserFinal.parse("in 3 wks").let {
             assertEquals(1, it.size)
             assertEquals("in 3 wks", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.WEEK), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.WEEK), it[0].specifiedStart)
         }
 
         parserFinal.parse("in 6 mos").let {
             assertEquals(1, it.size)
             assertEquals("in 6 mos", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.MONTH), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.MONTH), it[0].specifiedStart)
         }
 
         parserFinal.parse("in 2 yrs").let {
             assertEquals(1, it.size)
             assertEquals("in 2 yrs", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.YEAR), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.YEAR), it[0].specifiedStart)
         }
     }
 
@@ -1126,8 +1132,8 @@ class ENTests {
         TimeParser(ENConfig(use24 = true)).parse("The train leaves at 00:30").let {
             assertEquals(1, it.size, "'00:30' should be parsed as a valid 24-hour time")
             assertEquals("at 00:30", it[0].text.trim())
-            assertEquals(0, it[0].startTime.first().hour)
-            assertEquals(30, it[0].startTime.first().minute)
+            assertEquals(0, it[0].start.hour)
+            assertEquals(30, it[0].start.minute)
         }
 
         // Dotted a.m. merging with adjacent date token
@@ -1145,29 +1151,29 @@ class ENTests {
         // Start of year MM/DD
         parserFinal.parse("happy new year on 01/01").let {
             assertEquals(1, it.size)
-            assertEquals(1, it[0].startTime.first().month.number)
-            assertEquals(1, it[0].startTime.first().day)
+            assertEquals(1, it[0].start.month.number)
+            assertEquals(1, it[0].start.day)
         }
 
         // End of year MM/DD
         parserFinal.parse("celebration is 12/31").let {
             assertEquals(1, it.size)
-            assertEquals(12, it[0].startTime.first().month.number)
-            assertEquals(31, it[0].startTime.first().day)
+            assertEquals(12, it[0].start.month.number)
+            assertEquals(31, it[0].start.day)
         }
 
         // Full month name + ordinal suffix
         parserFinal.parse("the party is July 4th").let {
             assertEquals(1, it.size)
-            assertEquals(7, it[0].startTime.first().month.number)
-            assertEquals(4, it[0].startTime.first().day)
+            assertEquals(7, it[0].start.month.number)
+            assertEquals(4, it[0].start.day)
         }
 
         // Full month name + 2nd suffix
         parserFinal.parse("it is february 2nd").let {
             assertEquals(1, it.size)
-            assertEquals(2, it[0].startTime.first().month.number)
-            assertEquals(2, it[0].startTime.first().day)
+            assertEquals(2, it[0].start.month.number)
+            assertEquals(2, it[0].start.day)
         }
 
         // Day-month format: "1st of january"
@@ -1205,15 +1211,15 @@ class ENTests {
         val euParser = TimeParser(ENConfig(useEuropeanDate = true))
         euParser.parse("Meeting on 25/08/2024").let {
             assertEquals(1, it.size, "25/08/2024 should parse in European mode")
-            assertEquals(2024, it[0].startTime.first().year)
-            assertEquals(8, it[0].startTime.first().month.number)
-            assertEquals(25, it[0].startTime.first().day)
+            assertEquals(2024, it[0].start.year)
+            assertEquals(8, it[0].start.month.number)
+            assertEquals(25, it[0].start.day)
         }
 
         euParser.parse("Holiday on 05/08").let {
             assertEquals(1, it.size, "05/08 should parse as 5 August in European mode")
-            assertEquals(8, it[0].startTime.first().month.number)
-            assertEquals(5, it[0].startTime.first().day)
+            assertEquals(8, it[0].start.month.number)
+            assertEquals(5, it[0].start.day)
         }
 
         euParser.parse("Invalid 05/15/2024").let {
@@ -1224,9 +1230,9 @@ class ENTests {
         TimeParser(ENConfig(use24 = true)).parse("I am busy from 4-6").let {
             assertEquals(1, it.size)
             assertEquals("from 4-6", it[0].text.trim())
-            assertEquals(4, it[0].startTime.first().hour)
-            assertEquals(6, it[0].endTime?.hour)
-            assertTrue(TimeUnit.MONTH !in it[0].tagsTimeStart)
+            assertEquals(4, it[0].start.hour)
+            assertEquals(6, it[0].end?.hour)
+            assertTrue(TimeUnit.MONTH !in it[0].specifiedStart)
         }
 
         // Space-separated bare numbers ("10 12") should not parse as October 12th
@@ -1241,42 +1247,42 @@ class ENTests {
         parserFinal.parse("i have plans in a week").let {
             assertEquals(1, it.size)
             assertEquals("in a week", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.WEEK), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.WEEK), it[0].specifiedStart)
         }
 
         // "in 1 hour"
         parserFinal.parse("meeting in 1 hour").let {
             assertEquals(1, it.size)
             assertEquals("in 1 hour", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.HOUR), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.HOUR), it[0].specifiedStart)
         }
 
         // "in a month"
         parserFinal.parse("moving in a month").let {
             assertEquals(1, it.size)
             assertEquals("in a month", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.MONTH), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.MONTH), it[0].specifiedStart)
         }
 
         // "in a year"
         parserFinal.parse("graduating in a year").let {
             assertEquals(1, it.size)
             assertEquals("in a year", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.YEAR), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.YEAR), it[0].specifiedStart)
         }
 
         // "in 30 seconds"
         parserFinal.parse("timer set in 30 seconds").let {
             assertEquals(1, it.size)
             assertEquals("in 30 seconds", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.SECOND), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.SECOND), it[0].specifiedStart)
         }
 
         // "in 60 minutes"
         parserFinal.parse("back in 60 minutes").let {
             assertEquals(1, it.size)
             assertEquals("in 60 minutes", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.MINUTE), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.MINUTE), it[0].specifiedStart)
         }
     }
 
@@ -1365,22 +1371,22 @@ class ENTests {
         // "weekly" standalone
         parserFinal.parse("Have a standup weekly").let {
             assertEquals("weekly", it[0].text)
-            assertEquals(1, it[0].repeatOften)
-            assertEquals(TimeUnit.WEEK, it[0].repeatTag)
+            assertEquals(1, it[0].recurrence?.interval)
+            assertEquals(TimeUnit.WEEK, it[0].recurrence?.unit)
         }
 
         // "monthly" standalone
         parserFinal.parse("There is a review monthly").let {
             assertEquals("monthly", it[0].text)
-            assertEquals(1, it[0].repeatOften)
-            assertEquals(TimeUnit.MONTH, it[0].repeatTag)
+            assertEquals(1, it[0].recurrence?.interval)
+            assertEquals(TimeUnit.MONTH, it[0].recurrence?.unit)
         }
 
         // "yearly" standalone
         parserFinal.parse("the festival is yearly").let {
             assertEquals("yearly", it[0].text)
-            assertEquals(1, it[0].repeatOften)
-            assertEquals(TimeUnit.YEAR, it[0].repeatTag)
+            assertEquals(1, it[0].recurrence?.interval)
+            assertEquals(TimeUnit.YEAR, it[0].recurrence?.unit)
         }
 
         // "until midnight"
@@ -1474,8 +1480,8 @@ class ENTests {
 
         // Bug 4: Invalid date overflow (April 31st -> May 1st)
         parserFinal.parse("on april 31st").let {
-            assertEquals(5, it[0].startTime.first().month.number, "April 31 should overflow to May")
-            assertEquals(1, it[0].startTime.first().day)
+            assertEquals(5, it[0].start.month.number, "April 31 should overflow to May")
+            assertEquals(1, it[0].start.day)
         }
 
         // Bug 5: False positive matching on common words ("day" in "independence day", "years" in "new years eve")
@@ -1509,7 +1515,7 @@ class ENTests {
             assertEquals(1, it.size)
             assertEquals(
                 LocalDateTime(2025, 6, 11, 10, 0, 1),
-                it[0].startTime.first(),
+                it[0].start,
                 "'in 1 second' should add 1 second (10:00:01), not parse as January 2nd"
             )
         }
@@ -1533,8 +1539,8 @@ class ENTests {
         // Bug 8: "tomorrow at midnight" and "midnight tomorrow" consistency
         val tmrwMidnight = fixedParser.parse("tomorrow at midnight")
         val midnightTmrw = fixedParser.parse("midnight tomorrow")
-        assertEquals(tmrwMidnight[0].startTime.first(), midnightTmrw[0].startTime.first())
-        assertEquals(tmrwMidnight[0].tagsTimeStart, midnightTmrw[0].tagsTimeStart)
+        assertEquals(tmrwMidnight[0].start, midnightTmrw[0].start)
+        assertEquals(tmrwMidnight[0].specifiedStart, midnightTmrw[0].specifiedStart)
 
         // Bug 9: MergerConsecutive allows "tomorrow" to merge with rolled-over time ("at 9:30" at 10pm)
         val lateNightAnchor = LocalDateTime(2025, 6, 11, 22, 0, 0)
@@ -1569,139 +1575,139 @@ class ENTests {
         parserFinal.parse("Can we schedule a call tomorrow at 2:30pm?").let {
             assertEquals(1, it.size)
             assertEquals("tomorrow at 2:30pm", it[0].text.trim())
-            assertEquals(14, it[0].startTime.first().hour)
-            assertEquals(30, it[0].startTime.first().minute)
+            assertEquals(14, it[0].start.hour)
+            assertEquals(30, it[0].start.minute)
             assertEquals(
                 dateTime.startTime.date.plus(1, DateTimeUnit.DAY),
-                it[0].startTime.first().date
+                it[0].start.date
             )
-            assertContains(it[0].tagsTimeStart, TimeUnit.HOUR)
-            assertContains(it[0].tagsTimeStart, TimeUnit.MINUTE)
+            assertContains(it[0].specifiedStart, TimeUnit.HOUR)
+            assertContains(it[0].specifiedStart, TimeUnit.MINUTE)
         }
 
         // 2. Lunch on Friday at noon
         parserFinal.parse("Let's grab lunch on Friday at noon").let {
             assertEquals(1, it.size)
             assertEquals("on Friday at noon", it[0].text.trim())
-            assertEquals(12, it[0].startTime.first().hour)
-            assertEquals(DayOfWeek.FRIDAY, it[0].startTime.first().dayOfWeek)
+            assertEquals(12, it[0].start.hour)
+            assertEquals(DayOfWeek.FRIDAY, it[0].start.dayOfWeek)
         }
 
         // 3. Repeating team sync every Monday at 10am
         parserFinal.parse("Team sync every Monday at 10am in the main room").let {
             assertEquals(1, it.size)
             assertEquals("every Monday at 10am", it[0].text.trim())
-            assertEquals(10, it[0].startTime.first().hour)
-            assertEquals(0, it[0].startTime.first().minute)
-            assertEquals(1, it[0].repeatOften)
-            assertEquals(TimeUnit.WEEK, it[0].repeatTag)
-            assertEquals(DayOfWeek.MONDAY, it[0].startTime.first().dayOfWeek)
+            assertEquals(10, it[0].start.hour)
+            assertEquals(0, it[0].start.minute)
+            assertEquals(1, it[0].recurrence?.interval)
+            assertEquals(TimeUnit.WEEK, it[0].recurrence?.unit)
+            assertEquals(DayOfWeek.MONDAY, it[0].start.dayOfWeek)
         }
 
         // 4. Recurring meeting every other Tuesday at 3:15pm
         parserFinal.parse("Sprint planning is every other Tuesday at 3:15pm").let {
             assertEquals(1, it.size)
             assertEquals("every other Tuesday at 3:15pm", it[0].text.trim())
-            assertEquals(15, it[0].startTime.first().hour)
-            assertEquals(15, it[0].startTime.first().minute)
-            assertEquals(2, it[0].repeatOften)
-            assertEquals(TimeUnit.WEEK, it[0].repeatTag)
-            assertEquals(DayOfWeek.TUESDAY, it[0].startTime.first().dayOfWeek)
+            assertEquals(15, it[0].start.hour)
+            assertEquals(15, it[0].start.minute)
+            assertEquals(2, it[0].recurrence?.interval)
+            assertEquals(TimeUnit.WEEK, it[0].recurrence?.unit)
+            assertEquals(DayOfWeek.TUESDAY, it[0].start.dayOfWeek)
         }
 
         // 5. Taxes reminder
         parserFinal.parse("Reminder to submit the taxes by April 15th").let {
             assertEquals(1, it.size)
             assertEquals("April 15th", it[0].text.trim())
-            assertEquals(4, it[0].startTime.first().month.number)
-            assertEquals(15, it[0].startTime.first().day)
+            assertEquals(4, it[0].start.month.number)
+            assertEquals(15, it[0].start.day)
         }
 
         // 6. Deadline tomorrow night at 11:59pm
         parserFinal.parse("Project deadline is tomorrow night at 11:59pm").let {
             assertEquals(1, it.size)
-            assertEquals(23, it[0].startTime.first().hour)
-            assertEquals(59, it[0].startTime.first().minute)
+            assertEquals(23, it[0].start.hour)
+            assertEquals(59, it[0].start.minute)
         }
 
         // 7. Text chat shorthand: free tn at 8pm
         parserFinal.parse("Hey are you free tn at 8pm?").let {
             assertEquals(1, it.size)
             assertEquals("tn at 8pm", it[0].text.trim())
-            assertEquals(20, it[0].startTime.first().hour)
-            assertEquals(0, it[0].startTime.first().minute)
+            assertEquals(20, it[0].start.hour)
+            assertEquals(0, it[0].start.minute)
         }
 
         // 8. Text chat shorthand: 2moro morning at 9am
         parserFinal.parse("Let's meet up 2moro morning at 9am").let {
             assertEquals(1, it.size)
-            assertEquals(9, it[0].startTime.first().hour)
-            assertEquals(0, it[0].startTime.first().minute)
+            assertEquals(9, it[0].start.hour)
+            assertEquals(0, it[0].start.minute)
         }
 
         // 9. Quick relative interval: in 45 mins
         parserFinal.parse("Heading to the gym in 45 mins").let {
             assertEquals(1, it.size)
             assertEquals("in 45 mins", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.MINUTE), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.MINUTE), it[0].specifiedStart)
         }
 
         // 10. Flight departure next Friday at 6:45pm
         parserFinal.parse("Flight departs next Friday at 6:45pm").let {
             assertEquals(1, it.size)
-            assertEquals(18, it[0].startTime.first().hour)
-            assertEquals(45, it[0].startTime.first().minute)
-            assertEquals(DayOfWeek.FRIDAY, it[0].startTime.first().dayOfWeek)
+            assertEquals(18, it[0].start.hour)
+            assertEquals(45, it[0].start.minute)
+            assertEquals(DayOfWeek.FRIDAY, it[0].start.dayOfWeek)
         }
 
         // 11. Doctor appointment date with time
         parserFinal.parse("Doctor appointment on 09/25 at 10:30am").let {
             assertEquals(1, it.size)
-            assertEquals(9, it[0].startTime.first().month.number)
-            assertEquals(25, it[0].startTime.first().day)
-            assertEquals(10, it[0].startTime.first().hour)
-            assertEquals(30, it[0].startTime.first().minute)
+            assertEquals(9, it[0].start.month.number)
+            assertEquals(25, it[0].start.day)
+            assertEquals(10, it[0].start.hour)
+            assertEquals(30, it[0].start.minute)
         }
 
         // 12. Party range on Saturday
         parserFinal.parse("Birthday party this Saturday from 7pm to 11pm").let {
             assertEquals(1, it.size)
-            assertEquals(19, it[0].startTime.first().hour)
-            assertEquals(23, it[0].endTime!!.hour)
-            assertEquals(DayOfWeek.SATURDAY, it[0].startTime.first().dayOfWeek)
+            assertEquals(19, it[0].start.hour)
+            assertEquals(23, it[0].end!!.hour)
+            assertEquals(DayOfWeek.SATURDAY, it[0].start.dayOfWeek)
         }
 
         // 13. Daily standup
         parserFinal.parse("Standup daily at 9:00am").let {
             assertEquals(1, it.size)
-            assertEquals(9, it[0].startTime.first().hour)
-            assertEquals(0, it[0].startTime.first().minute)
-            assertEquals(1, it[0].repeatOften)
-            assertEquals(TimeUnit.DAY, it[0].repeatTag)
+            assertEquals(9, it[0].start.hour)
+            assertEquals(0, it[0].start.minute)
+            assertEquals(1, it[0].recurrence?.interval)
+            assertEquals(TimeUnit.DAY, it[0].recurrence?.unit)
         }
 
         // 14. Pay bill every month on the 1st
         parserFinal.parse("Pay electricity bill every month on the 1st").let {
             assertEquals(1, it.size)
-            assertEquals(1, it[0].startTime.first().day)
-            assertEquals(1, it[0].repeatOften)
-            assertEquals(TimeUnit.MONTH, it[0].repeatTag)
+            assertEquals(1, it[0].start.day)
+            assertEquals(1, it[0].recurrence?.interval)
+            assertEquals(TimeUnit.MONTH, it[0].recurrence?.unit)
         }
 
         // 15. Hospital follow-up in 2 weeks
         parserFinal.parse("Hospital follow-up in 2 weeks").let {
             assertEquals(1, it.size)
             assertEquals("in 2 weeks", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.WEEK), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.WEEK), it[0].specifiedStart)
         }
 
         // 16. Multi-day date range
         parserFinal.parse("The conference runs from 10/12 to 10/15").let {
             assertEquals(1, it.size)
-            assertEquals(10, it[0].startTime.first().month.number)
-            assertEquals(12, it[0].startTime.first().day)
-            assertEquals(10, it[0].endTime!!.month.number)
-            assertEquals(15, it[0].endTime!!.day)
+            assertEquals(10, it[0].start.month.number)
+            assertEquals(12, it[0].start.day)
+            assertEquals(10, it[0].end!!.month.number)
+            assertEquals(15, it[0].end!!.day)
         }
     }
 
@@ -1711,39 +1717,39 @@ class ENTests {
         parserFinal.parse("in room 401 at 3am").let {
             assertEquals(1, it.size, "Should only extract 'at 3am' and ignore room 401")
             assertEquals("at 3am", it[0].text.trim())
-            assertEquals(3, it[0].startTime.first().hour)
-            assertEquals(0, it[0].startTime.first().minute)
-            assertContains(it[0].tagsTimeStart, TimeUnit.HOUR)
+            assertEquals(3, it[0].start.hour)
+            assertEquals(0, it[0].start.minute)
+            assertContains(it[0].specifiedStart, TimeUnit.HOUR)
         }
 
         // "meet on floor 5 at 3pm" -> 5 is a floor number
         parserFinal.parse("meet on floor 5 at 3pm").let {
             assertEquals(1, it.size, "Should only extract 'at 3pm' and ignore floor 5")
             assertEquals("at 3pm", it[0].text.trim())
-            assertEquals(15, it[0].startTime.first().hour)
-            assertEquals(0, it[0].startTime.first().minute)
+            assertEquals(15, it[0].start.hour)
+            assertEquals(0, it[0].start.minute)
         }
 
         // "take bus 42 on Monday" -> 42 is a bus number
         parserFinal.parse("take bus 42 on Monday").let {
             assertEquals(1, it.size, "Should only extract 'on Monday' and ignore bus 42")
             assertEquals("on Monday", it[0].text.trim())
-            assertEquals(DayOfWeek.MONDAY, it[0].startTime.first().dayOfWeek)
+            assertEquals(DayOfWeek.MONDAY, it[0].start.dayOfWeek)
         }
 
         // "flight 747 on Dec 25 at 6am" -> 747 is a flight number
         parserFinal.parse("flight 747 on Dec 25 at 6am").let {
             assertEquals(1, it.size, "Should only extract 'on Dec 25 at 6am' and ignore flight 747")
-            assertEquals(12, it[0].startTime.first().month.number)
-            assertEquals(25, it[0].startTime.first().day)
-            assertEquals(6, it[0].startTime.first().hour)
-            assertEquals(0, it[0].startTime.first().minute)
+            assertEquals(12, it[0].start.month.number)
+            assertEquals(25, it[0].start.day)
+            assertEquals(6, it[0].start.hour)
+            assertEquals(0, it[0].start.minute)
         }
 
         // "call 911 tomorrow at noon" -> 911 is an emergency number
         parserFinal.parse("call 911 tomorrow at noon").let {
             assertEquals(1, it.size, "Should only extract 'tomorrow at noon' and ignore 911")
-            assertEquals(12, it[0].startTime.first().hour)
+            assertEquals(12, it[0].start.hour)
         }
 
         val fixedAnchor = LocalDateTime(2025, 6, 11, 10, 0, 0)
@@ -1755,28 +1761,28 @@ class ENTests {
         fixedParser.parse("In 5 minutes a bell rings").let {
             assertEquals(1, it.size)
             assertEquals("In 5 minutes", it[0].text.trim())
-            assertEquals(LocalDateTime(2025, 6, 11, 10, 5, 0), it[0].startTime.first())
+            assertEquals(LocalDateTime(2025, 6, 11, 10, 5, 0), it[0].start)
         }
 
         // "In 2 hours 3 people arrived" -> trailing '3' must not overwrite '2' in MergerGeneralTags
         fixedParser.parse("In 2 hours 3 people arrived").let {
             assertEquals(1, it.size)
             assertEquals("In 2 hours", it[0].text.trim())
-            assertEquals(LocalDateTime(2025, 6, 11, 12, 0, 0), it[0].startTime.first())
+            assertEquals(LocalDateTime(2025, 6, 11, 12, 0, 0), it[0].start)
         }
 
         // "Table for 2 at 7pm" -> "for 2" without a time unit is not a time
         fixedParser.parse("Table for 2 at 7pm").let {
             assertEquals(1, it.size)
             assertEquals("at 7pm", it[0].text.trim())
-            assertEquals(19, it[0].startTime.first().hour)
+            assertEquals(19, it[0].start.hour)
         }
 
         // "We are in a Friday meeting" -> "in a" before a date is not "in 1 hour"
         fixedParser.parse("We are in a Friday meeting").let {
             assertEquals(1, it.size)
             assertEquals("Friday", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.WEEK), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.WEEK), it[0].specifiedStart)
         }
 
         // "I have a meeting at 3pm and a call at 5pm" -> "and a" must not be swallowed into "at 3pm"
@@ -1790,7 +1796,7 @@ class ENTests {
         fixedParser.parse("We studied for 3 hours").let {
             assertEquals(1, it.size)
             assertEquals("for 3 hours", it[0].text.trim())
-            assertEquals(LocalDateTime(2025, 6, 11, 13, 0, 0), it[0].endTime)
+            assertEquals(LocalDateTime(2025, 6, 11, 13, 0, 0), it[0].end)
         }
     }
 
@@ -1800,133 +1806,133 @@ class ENTests {
         parserFinal.parse("we will meet in two hours").let {
             assertEquals(1, it.size)
             assertEquals("in two hours", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.HOUR), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.HOUR), it[0].specifiedStart)
         }
 
         parserFinal.parse("the package arrives in three days").let {
             assertEquals(1, it.size)
             assertEquals("in three days", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.DAY), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.DAY), it[0].specifiedStart)
         }
 
         parserFinal.parse("leave in five minutes").let {
             assertEquals(1, it.size)
             assertEquals("in five minutes", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.MINUTE), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.MINUTE), it[0].specifiedStart)
         }
 
         parserFinal.parse("trip begins in ten weeks").let {
             assertEquals(1, it.size)
             assertEquals("in ten weeks", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.WEEK), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.WEEK), it[0].specifiedStart)
         }
 
         parserFinal.parse("return in six months").let {
             assertEquals(1, it.size)
             assertEquals("in six months", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.MONTH), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.MONTH), it[0].specifiedStart)
         }
 
         parserFinal.parse("graduate in four years").let {
             assertEquals(1, it.size)
             assertEquals("in four years", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.YEAR), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.YEAR), it[0].specifiedStart)
         }
 
         parserFinal.parse("project due in one day").let {
             assertEquals(1, it.size)
             assertEquals("in one day", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.DAY), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.DAY), it[0].specifiedStart)
         }
 
         // 2. Relative time offsets from concrete times
         parserFinal.parse("the meeting starts 15 minutes after 4pm").let {
             assertEquals(1, it.size)
-            assertEquals(16, it[0].startTime.first().hour)
-            assertEquals(15, it[0].startTime.first().minute)
-            assertContains(it[0].tagsTimeStart, TimeUnit.HOUR)
-            assertContains(it[0].tagsTimeStart, TimeUnit.MINUTE)
+            assertEquals(16, it[0].start.hour)
+            assertEquals(15, it[0].start.minute)
+            assertContains(it[0].specifiedStart, TimeUnit.HOUR)
+            assertContains(it[0].specifiedStart, TimeUnit.MINUTE)
         }
 
         parserFinal.parse("alarms sound 45 minutes after 2:00am").let {
             assertEquals(1, it.size)
-            assertEquals(2, it[0].startTime.first().hour)
-            assertEquals(45, it[0].startTime.first().minute)
+            assertEquals(2, it[0].start.hour)
+            assertEquals(45, it[0].start.minute)
         }
 
         parserFinal.parse("bus arrives 10 mins from 8am").let {
             assertEquals(1, it.size)
-            assertEquals(8, it[0].startTime.first().hour)
-            assertEquals(10, it[0].startTime.first().minute)
+            assertEquals(8, it[0].start.hour)
+            assertEquals(10, it[0].start.minute)
         }
 
         parserFinal.parse("lunch is 1 hour after 11am").let {
             assertEquals(1, it.size)
-            assertEquals(12, it[0].startTime.first().hour)
-            assertEquals(0, it[0].startTime.first().minute)
+            assertEquals(12, it[0].start.hour)
+            assertEquals(0, it[0].start.minute)
         }
 
         // 3. Relative date offsets from concrete dates
         parserFinal.parse("the delivery is 3 days from jul 4th").let {
             assertEquals(1, it.size)
-            assertEquals(7, it[0].startTime.first().month.number)
-            assertEquals(7, it[0].startTime.first().day)
+            assertEquals(7, it[0].start.month.number)
+            assertEquals(7, it[0].start.day)
         }
 
         parserFinal.parse("review is 10 days from 05/10").let {
             assertEquals(1, it.size)
-            assertEquals(5, it[0].startTime.first().month.number)
-            assertEquals(20, it[0].startTime.first().day)
+            assertEquals(5, it[0].start.month.number)
+            assertEquals(20, it[0].start.day)
         }
 
         parserFinal.parse("the checkup is 2 months from Jan 15").let {
             assertEquals(1, it.size)
-            assertEquals(3, it[0].startTime.first().month.number)
-            assertEquals(15, it[0].startTime.first().day)
+            assertEquals(3, it[0].start.month.number)
+            assertEquals(15, it[0].start.day)
         }
 
         // 4. Abbreviated unit relative times
         parserFinal.parse("countdown is in 15 secs").let {
             assertEquals(1, it.size)
             assertEquals("in 15 secs", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.SECOND), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.SECOND), it[0].specifiedStart)
         }
 
         parserFinal.parse("workout in 3 hrs").let {
             assertEquals(1, it.size)
             assertEquals("in 3 hrs", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.HOUR), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.HOUR), it[0].specifiedStart)
         }
 
         parserFinal.parse("vacation in 2 wks").let {
             assertEquals(1, it.size)
             assertEquals("in 2 wks", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.WEEK), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.WEEK), it[0].specifiedStart)
         }
 
         parserFinal.parse("lease expires in 6 mos").let {
             assertEquals(1, it.size)
             assertEquals("in 6 mos", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.MONTH), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.MONTH), it[0].specifiedStart)
         }
 
         parserFinal.parse("warranty valid in 5 yrs").let {
             assertEquals(1, it.size)
             assertEquals("in 5 yrs", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.YEAR), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.YEAR), it[0].specifiedStart)
         }
 
         // 5. Prefixes with relative duration
         parserFinal.parse("show starting in 10 minutes").let {
             assertEquals(1, it.size)
             assertEquals("starting in 10 minutes", it[0].text.trim())
-            assertEquals(setOf(TimeUnit.MINUTE), it[0].tagsTimeStart)
+            assertEquals(setOf(TimeUnit.MINUTE), it[0].specifiedStart)
         }
 
         parserFinal.parse("call back after 3 hours").let {
             assertEquals(1, it.size)
             assertEquals("after 3 hours", it[0].text.trim())
-            assertContains(it[0].tagsTimeStart, TimeUnit.HOUR)
+            assertContains(it[0].specifiedStart, TimeUnit.HOUR)
         }
 
         val fixedAnchor = LocalDateTime(2025, 6, 11, 10, 0, 0)
@@ -1938,7 +1944,7 @@ class ENTests {
             assertEquals(1, it.size)
             assertEquals(
                 LocalDateTime(2027, 6, 11, 10, 0, 0),
-                it[0].startTime.first(),
+                it[0].start,
                 "'after 2 years' should add 2 years (2027), not set absolute year to 0002 AD"
             )
         }
@@ -1947,7 +1953,7 @@ class ENTests {
             assertEquals(1, it.size)
             assertEquals(
                 LocalDateTime(2025, 6, 13, 10, 0, 0),
-                it[0].startTime.first(),
+                it[0].start,
                 "'after 2 days' should add 2 days (June 13), not set day-of-month to June 2nd"
             )
         }
@@ -1956,29 +1962,29 @@ class ENTests {
         fixedParser.parse("alarm in fifteen minutes").let {
             assertEquals(1, it.size)
             assertEquals("in fifteen minutes", it[0].text.trim())
-            assertEquals(LocalDateTime(2025, 6, 11, 10, 15, 0), it[0].startTime.first())
+            assertEquals(LocalDateTime(2025, 6, 11, 10, 15, 0), it[0].start)
         }
 
         fixedParser.parse("meeting in twenty minutes").let {
             assertEquals(1, it.size)
             assertEquals("in twenty minutes", it[0].text.trim())
-            assertEquals(LocalDateTime(2025, 6, 11, 10, 20, 0), it[0].startTime.first())
+            assertEquals(LocalDateTime(2025, 6, 11, 10, 20, 0), it[0].start)
         }
 
         fixedParser.parse("leaves in forty-five minutes").let {
             assertEquals(1, it.size)
             assertEquals("in forty-five minutes", it[0].text.trim())
-            assertEquals(LocalDateTime(2025, 6, 11, 10, 45, 0), it[0].startTime.first())
+            assertEquals(LocalDateTime(2025, 6, 11, 10, 45, 0), it[0].start)
         }
 
         // 7. Relative offset from weekday: "3 days from Monday" -> Thursday
         fixedParser.parse("appointment is 3 days from Monday").let {
             assertEquals(1, it.size)
             assertEquals("3 days from Monday", it[0].text.trim())
-            assertEquals(2025, it[0].startTime.first().year)
-            assertEquals(6, it[0].startTime.first().month.number)
-            assertEquals(19, it[0].startTime.first().day) // June 16 (Mon) + 3 days = June 19 (Thu)
-            assertEquals(DayOfWeek.THURSDAY, it[0].startTime.first().dayOfWeek)
+            assertEquals(2025, it[0].start.year)
+            assertEquals(6, it[0].start.month.number)
+            assertEquals(19, it[0].start.day) // June 16 (Mon) + 3 days = June 19 (Thu)
+            assertEquals(DayOfWeek.THURSDAY, it[0].start.dayOfWeek)
         }
     }
 
@@ -1990,11 +1996,11 @@ class ENTests {
 
         jan31Parser.parse("meeting at 3pm tomorrow").let {
             assertEquals(1, it.size)
-            assertEquals(LocalDateTime(2025, 2, 1, 15, 0, 0), it[0].startTime.first())
+            assertEquals(LocalDateTime(2025, 2, 1, 15, 0, 0), it[0].start)
         }
         jan31Parser.parse("meeting tomorrow at 3pm").let {
             assertEquals(1, it.size)
-            assertEquals(LocalDateTime(2025, 2, 1, 15, 0, 0), it[0].startTime.first())
+            assertEquals(LocalDateTime(2025, 2, 1, 15, 0, 0), it[0].start)
         }
 
         // Mar 1 boundary: yesterday is Feb 28
@@ -2003,11 +2009,11 @@ class ENTests {
 
         mar1Parser.parse("happened at 3pm yesterday").let {
             assertEquals(1, it.size)
-            assertEquals(LocalDateTime(2025, 2, 28, 15, 0, 0), it[0].startTime.first())
+            assertEquals(LocalDateTime(2025, 2, 28, 15, 0, 0), it[0].start)
         }
         mar1Parser.parse("happened yesterday at 3pm").let {
             assertEquals(1, it.size)
-            assertEquals(LocalDateTime(2025, 2, 28, 15, 0, 0), it[0].startTime.first())
+            assertEquals(LocalDateTime(2025, 2, 28, 15, 0, 0), it[0].start)
         }
 
         // Dec 31 boundary: tomorrow is Jan 1 of next year
@@ -2016,11 +2022,11 @@ class ENTests {
 
         dec31Parser.parse("party at 3pm tomorrow").let {
             assertEquals(1, it.size)
-            assertEquals(LocalDateTime(2026, 1, 1, 15, 0, 0), it[0].startTime.first())
+            assertEquals(LocalDateTime(2026, 1, 1, 15, 0, 0), it[0].start)
         }
         dec31Parser.parse("party tomorrow at 3pm").let {
             assertEquals(1, it.size)
-            assertEquals(LocalDateTime(2026, 1, 1, 15, 0, 0), it[0].startTime.first())
+            assertEquals(LocalDateTime(2026, 1, 1, 15, 0, 0), it[0].start)
         }
     }
 
@@ -2033,22 +2039,22 @@ class ENTests {
         parser.parse("Vacation from June 3rd for 3 days").let {
             assertEquals(1, it.size)
             assertEquals("from June 3rd for 3 days", it[0].text.trim())
-            assertEquals(LocalDateTime(2025, 6, 3, 8, 0, 0), it[0].startTime.first())
-            assertEquals(LocalDateTime(2025, 6, 6, 8, 0, 0), it[0].endTime)
+            assertEquals(LocalDateTime(2025, 6, 3, 8, 0, 0), it[0].start)
+            assertEquals(LocalDateTime(2025, 6, 6, 8, 0, 0), it[0].end)
         }
 
         parser.parse("Event tomorrow at 3pm for 2 hours").let {
             assertEquals(1, it.size)
             assertEquals("tomorrow at 3pm for 2 hours", it[0].text.trim())
-            assertEquals(LocalDateTime(2025, 6, 12, 15, 0, 0), it[0].startTime.first())
-            assertEquals(LocalDateTime(2025, 6, 12, 17, 0, 0), it[0].endTime)
+            assertEquals(LocalDateTime(2025, 6, 12, 15, 0, 0), it[0].start)
+            assertEquals(LocalDateTime(2025, 6, 12, 17, 0, 0), it[0].end)
         }
 
         // Reversed order: for <duration> <start>
         parser.parse("Event for 2 hours tomorrow at 3pm").let {
             assertEquals(1, it.size)
-            assertEquals(LocalDateTime(2025, 6, 12, 15, 0, 0), it[0].startTime.first())
-            assertEquals(LocalDateTime(2025, 6, 12, 17, 0, 0), it[0].endTime)
+            assertEquals(LocalDateTime(2025, 6, 12, 15, 0, 0), it[0].start)
+            assertEquals(LocalDateTime(2025, 6, 12, 17, 0, 0), it[0].end)
         }
     }
 
@@ -2061,38 +2067,38 @@ class ENTests {
         parser.parse("The workshop runs from Monday to Friday").let {
             assertEquals(1, it.size)
             assertEquals("from Monday to Friday", it[0].text.trim())
-            assertEquals(DayOfWeek.MONDAY, it[0].startTime.first().dayOfWeek)
-            assertEquals(DayOfWeek.FRIDAY, it[0].endTime!!.dayOfWeek)
-            assertTrue(it[0].endTime!! > it[0].startTime.first())
+            assertEquals(DayOfWeek.MONDAY, it[0].start.dayOfWeek)
+            assertEquals(DayOfWeek.FRIDAY, it[0].end!!.dayOfWeek)
+            assertTrue(it[0].end!! > it[0].start)
         }
 
         // "starting Monday until Friday"
         parser.parse("Course starting Monday until Friday").let {
             assertEquals(1, it.size)
             assertEquals("starting Monday until Friday", it[0].text.trim())
-            assertEquals(DayOfWeek.MONDAY, it[0].startTime.first().dayOfWeek)
-            assertEquals(DayOfWeek.FRIDAY, it[0].endTime!!.dayOfWeek)
+            assertEquals(DayOfWeek.MONDAY, it[0].start.dayOfWeek)
+            assertEquals(DayOfWeek.FRIDAY, it[0].end!!.dayOfWeek)
         }
 
         // "this Saturday" / "this week"
         parser.parse("Join us this Saturday").let {
             assertEquals(1, it.size)
             assertEquals("this Saturday", it[0].text.trim())
-            assertEquals(DayOfWeek.SATURDAY, it[0].startTime.first().dayOfWeek)
+            assertEquals(DayOfWeek.SATURDAY, it[0].start.dayOfWeek)
         }
 
         parser.parse("Sync this week").let {
             assertEquals(1, it.size)
             assertEquals("this week", it[0].text.trim())
-            assertContains(it[0].tagsTimeStart, TimeUnit.WEEK)
+            assertContains(it[0].specifiedStart, TimeUnit.WEEK)
         }
 
         // "sat." dot notation followed by time
         parser.parse("Meet on sat. at 3pm").let {
             assertEquals(1, it.size)
             assertEquals("on sat. at 3pm", it[0].text.trim())
-            assertEquals(15, it[0].startTime.first().hour)
-            assertEquals(DayOfWeek.SATURDAY, it[0].startTime.first().dayOfWeek)
+            assertEquals(15, it[0].start.hour)
+            assertEquals(DayOfWeek.SATURDAY, it[0].start.dayOfWeek)
         }
     }
 
@@ -2105,33 +2111,106 @@ class ENTests {
         parser.parse("flight is at 8am in the morning").let {
             assertEquals(1, it.size)
             assertEquals("at 8am in the morning", it[0].text.trim())
-            assertEquals(8, it[0].startTime.first().hour)
-            assertEquals(0, it[0].startTime.first().minute)
+            assertEquals(8, it[0].start.hour)
+            assertEquals(0, it[0].start.minute)
         }
 
         // "in the morning at 8am" -> single expression at 08:00
         parser.parse("flight is in the morning at 8am").let {
             assertEquals(1, it.size)
             assertEquals("in the morning at 8am", it[0].text.trim())
-            assertEquals(8, it[0].startTime.first().hour)
-            assertEquals(0, it[0].startTime.first().minute)
+            assertEquals(8, it[0].start.hour)
+            assertEquals(0, it[0].start.minute)
         }
 
         // "at 7 in the evening" -> 19:00
         parser.parse("dinner at 7 in the evening").let {
             assertEquals(1, it.size)
             assertEquals("at 7 in the evening", it[0].text.trim())
-            assertEquals(19, it[0].startTime.first().hour)
-            assertEquals(0, it[0].startTime.first().minute)
+            assertEquals(19, it[0].start.hour)
+            assertEquals(0, it[0].start.minute)
         }
 
         // "tomorrow at 11:59pm at night" -> 23:59, does not overwrite with 20:00
         parser.parse("deadline is tomorrow at 11:59pm at night").let {
             assertEquals(1, it.size)
             assertEquals("tomorrow at 11:59pm at night", it[0].text.trim())
-            assertEquals(23, it[0].startTime.first().hour)
-            assertEquals(59, it[0].startTime.first().minute)
-            assertEquals(LocalDateTime(2025, 6, 12, 23, 59, 0), it[0].startTime.first())
+            assertEquals(23, it[0].start.hour)
+            assertEquals(59, it[0].start.minute)
+            assertEquals(LocalDateTime(2025, 6, 12, 23, 59, 0), it[0].start)
+        }
+    }
+
+    // Wed 11 June 2025 08:00 UTC
+    private val occurrenceParser = TimeParser(
+        ENConfig(timeZone = TimeZone.UTC),
+        clock = fixedClock(LocalDateTime(2025, 6, 11, 8, 0, 0).toInstant(TimeZone.UTC).toEpochMilliseconds())
+    )
+
+    private fun occurrencesOf(text: String) =
+        occurrenceParser.parse(text).single().occurrences.map { it.start to it.end }
+
+    @Test
+    fun testEachOccurrenceHasItsOwnEnd() {
+        assertEquals(
+            listOf(
+                LocalDateTime(2025, 6, 11, 9, 0) to LocalDateTime(2025, 6, 11, 17, 0),
+                LocalDateTime(2025, 6, 16, 9, 0) to LocalDateTime(2025, 6, 16, 17, 0),
+            ),
+            occurrencesOf("monday and wednesday from 9am to 5pm")
+        )
+
+        // a duration is applied to every start
+        assertEquals(
+            listOf(
+                LocalDateTime(2025, 6, 13, 15, 0) to LocalDateTime(2025, 6, 13, 17, 0),
+                LocalDateTime(2025, 6, 16, 15, 0) to LocalDateTime(2025, 6, 16, 17, 0),
+            ),
+            occurrencesOf("monday and friday at 3pm for 2 hours")
+        )
+    }
+
+    @Test
+    fun testOvernightOccurrencesEndTheNextDay() {
+        assertEquals(
+            listOf(
+                LocalDateTime(2025, 6, 11, 22, 0) to LocalDateTime(2025, 6, 12, 2, 0),
+                LocalDateTime(2025, 6, 16, 22, 0) to LocalDateTime(2025, 6, 17, 2, 0),
+            ),
+            occurrencesOf("monday and wednesday from 10pm to 2am")
+        )
+    }
+
+    @Test
+    fun testWeekdayEndFollowsEachOccurrence() {
+        // the Monday occurrence ends on the Friday after it, not the Friday before
+        assertEquals(
+            listOf(
+                LocalDateTime(2025, 6, 11, 8, 0) to LocalDateTime(2025, 6, 13, 8, 0),
+                LocalDateTime(2025, 6, 16, 8, 0) to LocalDateTime(2025, 6, 20, 8, 0),
+            ),
+            occurrencesOf("monday and wednesday until friday")
+        )
+    }
+
+    @Test
+    fun testRecurrenceDateTimeUnit() {
+        occurrenceParser.parse("every other tuesday").single().let {
+            assertEquals(TimeUnit.WEEK, it.recurrence?.unit)
+            assertEquals(2, it.recurrence?.interval)
+            assertEquals(DateTimeUnit.WEEK * 2, it.recurrence?.dateTimeUnit)
+        }
+        assertEquals(DateTimeUnit.MINUTE * 15, occurrenceParser.parse("every quarter hour").single().recurrence?.dateTimeUnit)
+        assertEquals(DateTimeUnit.DAY, occurrenceParser.parse("daily").single().recurrence?.dateTimeUnit)
+    }
+
+    @Test
+    fun testSingleOccurrenceConvenienceAccessors() {
+        occurrenceParser.parse("from 8am to 4pm").single().let {
+            assertEquals(1, it.occurrences.size)
+            assertEquals(LocalDateTime(2025, 6, 11, 8, 0), it.start)
+            assertEquals(LocalDateTime(2025, 6, 11, 16, 0), it.end)
+            assertEquals(null, it.recurrence)
         }
     }
 }

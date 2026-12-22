@@ -1,5 +1,6 @@
 package ap.panini.kwhen
 
+import ap.panini.kwhen.common.toParsed
 import ap.panini.kwhen.configs.Config
 import ap.panini.kwhen.configs.ENConfig
 import kotlin.jvm.JvmOverloads
@@ -35,6 +36,6 @@ public class TimeParser @JvmOverloads constructor(
         val merged = controller.merge(input, parsed)
         return controller
             .finalize(merged)
-            .map { it.copy(text = input.substring(it.range)) }
+            .map { it.toParsed(text = input.substring(it.range)) }
     }
 }

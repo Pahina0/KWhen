@@ -1,7 +1,6 @@
 package ap.panini.kwhen.common
 
 import ap.panini.kwhen.DateTime
-import ap.panini.kwhen.Parsed
 import ap.panini.kwhen.TimeUnit
 import ap.panini.kwhen.configs.Config
 import ap.panini.kwhen.util.copy
@@ -155,11 +154,11 @@ internal abstract class Controller(open val config: Config) {
     /**
      * The only things that should join are those with the same tags
      * */
-    internal fun finalize(times: List<List<DateTime>>): List<Parsed> {
-        val allRet = mutableListOf<Set<Parsed>>()
+    internal fun finalize(times: List<List<DateTime>>): List<ParsedDraft> {
+        val allRet = mutableListOf<Set<ParsedDraft>>()
 
         for (curTimes in times) {
-            val ret = mutableListOf<Parsed>()
+            val ret = mutableListOf<ParsedDraft>()
 
             for (date in curTimes.filter { it.points != 0 }) {
                 // random numbers or unmerged general time words with no tags
@@ -220,7 +219,7 @@ internal abstract class Controller(open val config: Config) {
                             et = et.copy(date = resolvedEndDateTime.date)
                         }
                     }
-                    ret += Parsed(
+                    ret += ParsedDraft(
                         date.text,
                         date.range,
                         st,

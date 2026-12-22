@@ -33,7 +33,7 @@ class FuzzMassTest {
             if (item.text != expectedSubstring) {
                 failures += "[$context] SUBSTRING MISMATCH at index $idx on '$input': text='${item.text}' vs substring='$expectedSubstring'"
             }
-            if (item.startTime.isEmpty()) {
+            if (item.occurrences.map { it.start }.isEmpty()) {
                 failures += "[$context] EMPTY START_TIME at index $idx on '$input'"
             }
             if (item.range.first < prevFirst) {
