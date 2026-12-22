@@ -523,8 +523,8 @@ class ENTests {
         parserFinal.parse("on feb 31st 2025").let {
             assertEquals("on feb 31st 2025", it[0].text)
             assertEquals(setOf(TimeUnit.MONTH, TimeUnit.DAY, TimeUnit.YEAR), it[0].tagsTimeStart)
-            assertEquals(3, it[0].startTime.first().dayOfMonth)
-            assertEquals(3, it[0].startTime.first().monthNumber)
+            assertEquals(3, it[0].startTime.first().day)
+            assertEquals(3, it[0].startTime.first().month.number)
             assertEquals(2025, it[0].startTime.first().year)
         }
 
@@ -571,8 +571,8 @@ class ENTests {
         parserFinal.parse("there is a big party 2 days from jul 31st").let {
             assertEquals("2 days from jul 31st", it.first().text)
             assertEquals(setOf(TimeUnit.DAY, TimeUnit.MONTH), it[0].tagsTimeStart)
-            assertEquals(2, it[0].startTime.first().dayOfMonth)
-            assertEquals(8, it[0].startTime.first().monthNumber)
+            assertEquals(2, it[0].startTime.first().day)
+            assertEquals(8, it[0].startTime.first().month.number)
         }
     }
 
@@ -665,19 +665,19 @@ class ENTests {
             assertEquals(TimeUnit.DAY, it[0].repeatTag)
             it[0].startTime[0].let { time ->
                 assertEquals(20, time.hour)
-                assertEquals(6, time.monthNumber)
-                assertEquals(3, time.dayOfMonth)
+                assertEquals(6, time.month.number)
+                assertEquals(3, time.day)
             }
 
             it[0].endTime!!.let { time ->
-                assertEquals(6, time.monthNumber)
-                assertEquals(6, time.dayOfMonth)
+                assertEquals(6, time.month.number)
+                assertEquals(6, time.day)
             }
         }
 
         parserFinal.parse("I will go party for a month starting from 04/3").let {
-            assertEquals(5, it[0].endTime!!.monthNumber)
-            assertEquals(4, it[0].startTime[0].monthNumber)
+            assertEquals(5, it[0].endTime!!.month.number)
+            assertEquals(4, it[0].startTime[0].month.number)
         }
 
         parserFinal.parse("he had to go to the hospital at 3pm every other day for 2 years from june 2023")
@@ -687,12 +687,12 @@ class ENTests {
                 assertEquals(TimeUnit.DAY, it[0].repeatTag)
                 it[0].startTime[0].let { time ->
                     assertEquals(15, time.hour)
-                    assertEquals(6, time.monthNumber)
+                    assertEquals(6, time.month.number)
                     assertEquals(2023, time.year)
                 }
 
                 it[0].endTime!!.let { time ->
-                    assertEquals(6, time.monthNumber)
+                    assertEquals(6, time.month.number)
                     assertEquals(2025, time.year)
                 }
             }
@@ -738,8 +738,8 @@ class ENTests {
                 assertEquals("2 jul", parsed.text.trim())
                 assertEquals(setOf(TimeUnit.DAY, TimeUnit.MONTH), parsed.tagsTimeStart)
                 parsed.startTime[0].let { time ->
-                    assertEquals(7, time.monthNumber)
-                    assertEquals(2, time.dayOfMonth)
+                    assertEquals(7, time.month.number)
+                    assertEquals(2, time.day)
                 }
 
             }
@@ -747,8 +747,8 @@ class ENTests {
                 assertEquals("jul 4th", parsed.text.trim())
                 assertEquals(setOf(TimeUnit.DAY, TimeUnit.MONTH), parsed.tagsTimeStart)
                 parsed.startTime[0].let { time ->
-                    assertEquals(7, time.monthNumber)
-                    assertEquals(4, time.dayOfMonth)
+                    assertEquals(7, time.month.number)
+                    assertEquals(4, time.day)
                 }
 
             }
@@ -760,8 +760,8 @@ class ENTests {
                 assertEquals("june 9", parsed.text.trim())
                 assertEquals(setOf(TimeUnit.DAY, TimeUnit.MONTH), parsed.tagsTimeStart)
                 parsed.startTime[0].let { time ->
-                    assertEquals(6, time.monthNumber)
-                    assertEquals(9, time.dayOfMonth)
+                    assertEquals(6, time.month.number)
+                    assertEquals(9, time.day)
                 }
 
             }
@@ -770,8 +770,8 @@ class ENTests {
                 assertEquals("9 may", parsed.text.trim())
                 assertEquals(setOf(TimeUnit.DAY, TimeUnit.MONTH), parsed.tagsTimeStart)
                 parsed.startTime[0].let { time ->
-                    assertEquals(5, time.monthNumber)
-                    assertEquals(9, time.dayOfMonth)
+                    assertEquals(5, time.month.number)
+                    assertEquals(9, time.day)
                 }
 
             }
@@ -805,7 +805,7 @@ class ENTests {
                 assertEquals("at 5", parsed.text.trim())
                 assertEquals(setOf(TimeUnit.HOUR, TimeUnit.MINUTE), parsed.tagsTimeStart)
                 assertEquals(17, parsed.startTime[0].hour)
-                assertEquals(27, parsed.startTime[0].dayOfMonth)
+                assertEquals(27, parsed.startTime[0].day)
             }
         }
 
@@ -823,7 +823,7 @@ class ENTests {
                     parsed.tagsTimeStart
                 )
                 assertEquals(4, parsed.startTime[0].hour)
-                assertEquals(28, parsed.startTime[0].dayOfMonth)
+                assertEquals(28, parsed.startTime[0].day)
             }
         }
 
@@ -842,7 +842,7 @@ class ENTests {
                 )
                 assertEquals(4, parsed.startTime[0].hour)
                 assertEquals(18, parsed.startTime[0].minute)
-                assertEquals(28, parsed.startTime[0].dayOfMonth)
+                assertEquals(28, parsed.startTime[0].day)
             }
         }
 
@@ -865,8 +865,8 @@ class ENTests {
                     ), parsed.tagsTimeStart
                 )
                 assertEquals(1, parsed.startTime[0].hour)
-                assertEquals(1, parsed.startTime[0].dayOfMonth)
-                assertEquals(1, parsed.startTime[0].monthNumber)
+                assertEquals(1, parsed.startTime[0].day)
+                assertEquals(1, parsed.startTime[0].month.number)
                 assertEquals(2023, parsed.startTime[0].year)
             }
         }
@@ -1143,47 +1143,47 @@ class ENTests {
         // Start of year MM/DD
         parserFinal.parse("happy new year on 01/01").let {
             assertEquals(1, it.size)
-            assertEquals(1, it[0].startTime.first().monthNumber)
-            assertEquals(1, it[0].startTime.first().dayOfMonth)
+            assertEquals(1, it[0].startTime.first().month.number)
+            assertEquals(1, it[0].startTime.first().day)
         }
 
         // End of year MM/DD
         parserFinal.parse("celebration is 12/31").let {
             assertEquals(1, it.size)
-            assertEquals(12, it[0].startTime.first().monthNumber)
-            assertEquals(31, it[0].startTime.first().dayOfMonth)
+            assertEquals(12, it[0].startTime.first().month.number)
+            assertEquals(31, it[0].startTime.first().day)
         }
 
         // Full month name + ordinal suffix
         parserFinal.parse("the party is July 4th").let {
             assertEquals(1, it.size)
-            assertEquals(7, it[0].startTime.first().monthNumber)
-            assertEquals(4, it[0].startTime.first().dayOfMonth)
+            assertEquals(7, it[0].startTime.first().month.number)
+            assertEquals(4, it[0].startTime.first().day)
         }
 
         // Full month name + 2nd suffix
         parserFinal.parse("it is february 2nd").let {
             assertEquals(1, it.size)
-            assertEquals(2, it[0].startTime.first().monthNumber)
-            assertEquals(2, it[0].startTime.first().dayOfMonth)
+            assertEquals(2, it[0].startTime.first().month.number)
+            assertEquals(2, it[0].startTime.first().day)
         }
 
         // Day-month format: "1st of january"
         timeParser.parse("party on the 1st of january").let {
-            assertEquals(1, it[0].startTime.monthNumber)
-            assertEquals(1, it[0].startTime.dayOfMonth)
+            assertEquals(1, it[0].startTime.month.number)
+            assertEquals(1, it[0].startTime.day)
         }
 
         // Day-month format: "31st of december"
         timeParser.parse("celebrate on the 31st of december").let {
-            assertEquals(12, it[0].startTime.monthNumber)
-            assertEquals(31, it[0].startTime.dayOfMonth)
+            assertEquals(12, it[0].startTime.month.number)
+            assertEquals(31, it[0].startTime.day)
         }
 
         // "sept." with dot abbreviation
         timeParser.parse("school starts sept. 5").let {
-            assertEquals(9, it[0].startTime.monthNumber)
-            assertEquals(5, it[0].startTime.dayOfMonth)
+            assertEquals(9, it[0].startTime.month.number)
+            assertEquals(5, it[0].startTime.day)
         }
 
         // Reject invalid numeric months (> 12) in default MM/DD mode
@@ -1394,42 +1394,42 @@ class ENTests {
         timeParser.parse("the 2nd will be interesting").let {
             assertEquals("2nd", it[0].text)
             assertEquals(setOf(TimeUnit.DAY), it[0].tagsTimeStart)
-            assertEquals(2, it[0].startTime.dayOfMonth)
+            assertEquals(2, it[0].startTime.day)
         }
 
         // "21st"
         timeParser.parse("the 21st is my birthday").let {
             assertEquals("21st", it[0].text)
-            assertEquals(21, it[0].startTime.dayOfMonth)
+            assertEquals(21, it[0].startTime.day)
         }
 
         // "22nd"
         timeParser.parse("meeting on the 22nd").let {
             assertEquals("22nd", it[0].text)
-            assertEquals(22, it[0].startTime.dayOfMonth)
+            assertEquals(22, it[0].startTime.day)
         }
 
         // "23rd"
         timeParser.parse("the 23rd of december").let {
-            assertEquals(23, it[0].startTime.dayOfMonth)
+            assertEquals(23, it[0].startTime.day)
         }
 
         // "31st"
         timeParser.parse("deadline is the 31st").let {
             assertEquals("31st", it[0].text)
-            assertEquals(31, it[0].startTime.dayOfMonth)
+            assertEquals(31, it[0].startTime.day)
         }
 
         // Word ordinal "first"
         TimeParserTest(ENConfig(use24 = true)).parse("the first is a holiday").let {
             assertEquals("first", it[0].text)
-            assertEquals(1, it[0].startTime.dayOfMonth)
+            assertEquals(1, it[0].startTime.day)
         }
 
         // "twenty-first"
         TimeParserTest(ENConfig(use24 = true)).parse("the twenty-first is special").let {
             assertEquals("twenty-first", it[0].text)
-            assertEquals(21, it[0].startTime.dayOfMonth)
+            assertEquals(21, it[0].startTime.day)
         }
     }
 
@@ -1472,8 +1472,8 @@ class ENTests {
 
         // Bug 4: Invalid date overflow (April 31st -> May 1st)
         parserFinal.parse("on april 31st").let {
-            assertEquals(5, it[0].startTime.first().monthNumber, "April 31 should overflow to May")
-            assertEquals(1, it[0].startTime.first().dayOfMonth)
+            assertEquals(5, it[0].startTime.first().month.number, "April 31 should overflow to May")
+            assertEquals(1, it[0].startTime.first().day)
         }
 
         // Bug 5: False positive matching on common words ("day" in "independence day", "years" in "new years eve")
@@ -1611,8 +1611,8 @@ class ENTests {
         parserFinal.parse("Reminder to submit the taxes by April 15th").let {
             assertEquals(1, it.size)
             assertEquals("April 15th", it[0].text.trim())
-            assertEquals(4, it[0].startTime.first().monthNumber)
-            assertEquals(15, it[0].startTime.first().dayOfMonth)
+            assertEquals(4, it[0].startTime.first().month.number)
+            assertEquals(15, it[0].startTime.first().day)
         }
 
         // 6. Deadline tomorrow night at 11:59pm
@@ -1655,8 +1655,8 @@ class ENTests {
         // 11. Doctor appointment date with time
         parserFinal.parse("Doctor appointment on 09/25 at 10:30am").let {
             assertEquals(1, it.size)
-            assertEquals(9, it[0].startTime.first().monthNumber)
-            assertEquals(25, it[0].startTime.first().dayOfMonth)
+            assertEquals(9, it[0].startTime.first().month.number)
+            assertEquals(25, it[0].startTime.first().day)
             assertEquals(10, it[0].startTime.first().hour)
             assertEquals(30, it[0].startTime.first().minute)
         }
@@ -1681,7 +1681,7 @@ class ENTests {
         // 14. Pay bill every month on the 1st
         parserFinal.parse("Pay electricity bill every month on the 1st").let {
             assertEquals(1, it.size)
-            assertEquals(1, it[0].startTime.first().dayOfMonth)
+            assertEquals(1, it[0].startTime.first().day)
             assertEquals(1, it[0].repeatOften)
             assertEquals(TimeUnit.MONTH, it[0].repeatTag)
         }
@@ -1696,10 +1696,10 @@ class ENTests {
         // 16. Multi-day date range
         parserFinal.parse("The conference runs from 10/12 to 10/15").let {
             assertEquals(1, it.size)
-            assertEquals(10, it[0].startTime.first().monthNumber)
-            assertEquals(12, it[0].startTime.first().dayOfMonth)
-            assertEquals(10, it[0].endTime!!.monthNumber)
-            assertEquals(15, it[0].endTime!!.dayOfMonth)
+            assertEquals(10, it[0].startTime.first().month.number)
+            assertEquals(12, it[0].startTime.first().day)
+            assertEquals(10, it[0].endTime!!.month.number)
+            assertEquals(15, it[0].endTime!!.day)
         }
     }
 
@@ -1732,8 +1732,8 @@ class ENTests {
         // "flight 747 on Dec 25 at 6am" -> 747 is a flight number
         parserFinal.parse("flight 747 on Dec 25 at 6am").let {
             assertEquals(1, it.size, "Should only extract 'on Dec 25 at 6am' and ignore flight 747")
-            assertEquals(12, it[0].startTime.first().monthNumber)
-            assertEquals(25, it[0].startTime.first().dayOfMonth)
+            assertEquals(12, it[0].startTime.first().month.number)
+            assertEquals(25, it[0].startTime.first().day)
             assertEquals(6, it[0].startTime.first().hour)
             assertEquals(0, it[0].startTime.first().minute)
         }
@@ -1867,20 +1867,20 @@ class ENTests {
         // 3. Relative date offsets from concrete dates
         parserFinal.parse("the delivery is 3 days from jul 4th").let {
             assertEquals(1, it.size)
-            assertEquals(7, it[0].startTime.first().monthNumber)
-            assertEquals(7, it[0].startTime.first().dayOfMonth)
+            assertEquals(7, it[0].startTime.first().month.number)
+            assertEquals(7, it[0].startTime.first().day)
         }
 
         parserFinal.parse("review is 10 days from 05/10").let {
             assertEquals(1, it.size)
-            assertEquals(5, it[0].startTime.first().monthNumber)
-            assertEquals(20, it[0].startTime.first().dayOfMonth)
+            assertEquals(5, it[0].startTime.first().month.number)
+            assertEquals(20, it[0].startTime.first().day)
         }
 
         parserFinal.parse("the checkup is 2 months from Jan 15").let {
             assertEquals(1, it.size)
-            assertEquals(3, it[0].startTime.first().monthNumber)
-            assertEquals(15, it[0].startTime.first().dayOfMonth)
+            assertEquals(3, it[0].startTime.first().month.number)
+            assertEquals(15, it[0].startTime.first().day)
         }
 
         // 4. Abbreviated unit relative times
@@ -1974,8 +1974,8 @@ class ENTests {
             assertEquals(1, it.size)
             assertEquals("3 days from Monday", it[0].text.trim())
             assertEquals(2025, it[0].startTime.first().year)
-            assertEquals(6, it[0].startTime.first().monthNumber)
-            assertEquals(19, it[0].startTime.first().dayOfMonth) // June 16 (Mon) + 3 days = June 19 (Thu)
+            assertEquals(6, it[0].startTime.first().month.number)
+            assertEquals(19, it[0].startTime.first().day) // June 16 (Mon) + 3 days = June 19 (Thu)
             assertEquals(kotlinx.datetime.DayOfWeek.THURSDAY, it[0].startTime.first().dayOfWeek)
         }
     }
