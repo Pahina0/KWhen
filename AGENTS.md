@@ -12,7 +12,7 @@ Welcome to **KWhen**. This document serves as the authoritative, in-depth archit
 * **Single Moment Parsing**: Specific dates, times, relative terms (e.g., `"today"`, `"yesterday"`, `"tomorrow"`, `"in the afternoon"`, `"at 4pm"`, `"midnight"`, `"3:15am"`).
 * **Ranges & Intervals**: Expressions with start and end boundaries (e.g., `"from 8am to 4pm"`, `"starting Monday until Friday"`, `"for 3 days"`).
 * **Recurring Expressions**: Periodic schedules and frequencies (e.g., `"every other Tuesday"`, `"daily"`, `"biweekly"`, `"every July 4th"`).
-* **Relative Calculations**: Flexible relative anchors with custom base timestamps and explicit timezones (`TimeZone.of(...)`, `Clock.System.now()`).
+* **Relative Calculations**: Flexible relative anchors with custom base timestamps and explicit timezones (`TimeZoneContext.System.get(...)`, `Clock.System.now()`).
 * **Configurable Ambiguity Resolution**: Configurable hour thresholds for ambiguous timeframes (`morning`, `afternoon`, `evening`, `night`, 12-hour vs 24-hour mode).
 
 ### Platform Targets & Compatibility

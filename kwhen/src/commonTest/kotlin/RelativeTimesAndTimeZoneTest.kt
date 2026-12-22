@@ -2,6 +2,8 @@ import ap.panini.kwhen.TimeParser
 import ap.panini.kwhen.configs.ENConfig
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -17,14 +19,14 @@ class RelativeTimesAndTimeZoneTest {
             ENConfig(
                 // Date and time (GMT): Sunday, February 23, 2025 3:34:05 AM
                 relativeTo = 1740281640000,
-                timeZone = TimeZone.of("Europe/Belgrade")
+                timeZone = TimeZoneContext.System.get("Europe/Belgrade")
             )
         ).parse(
             "I have to go ski tomorrow"
         ).let {
             assertEquals(
                 1740281640000 + 1.days.inWholeMilliseconds,
-                it.first().startTime.first().toInstant(TimeZone.of("Europe/Belgrade"))
+                it.first().startTime.first().toInstant(TimeZoneContext.System.get("Europe/Belgrade"), TransitionHandler.USE_OFFSET_BEFORE)
                     .toEpochMilliseconds()
             )
 
@@ -34,11 +36,11 @@ class RelativeTimesAndTimeZoneTest {
     @OptIn(ExperimentalTime::class)
     @Test
     fun dayOfWeekAcrossDstTransitionsTest() {
-        val nyZone = TimeZone.of("America/New_York")
+        val nyZone = TimeZoneContext.System.get("America/New_York")
 
         // Saturday, March 8, 2025 00:30 EST (Spring-forward happens Sunday, March 9, 2025 at 02:00)
         val beforeSpringForward = LocalDateTime(2025, 3, 8, 0, 30, 0)
-            .toInstant(nyZone)
+            .toInstant(nyZone, TransitionHandler.USE_OFFSET_BEFORE)
             .toEpochMilliseconds()
 
         TimeParser(
@@ -58,7 +60,7 @@ class RelativeTimesAndTimeZoneTest {
 
         // Saturday, November 1, 2025 00:30 EDT (Fall-back happens Sunday, November 2, 2025 at 02:00)
         val beforeFallBack = LocalDateTime(2025, 11, 1, 0, 30, 0)
-            .toInstant(nyZone)
+            .toInstant(nyZone, TransitionHandler.USE_OFFSET_BEFORE)
             .toEpochMilliseconds()
 
         TimeParser(

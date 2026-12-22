@@ -7,13 +7,14 @@ import ap.panini.kwhen.common.Controller
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 // for things which are uncertain such as evening being somewhere between 6 - 9pm
 sealed class Config @OptIn(ExperimentalTime::class) constructor(
-    internal open val timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    internal open val timeZone: TimeZone = TimeZoneContext.System.currentTimeZone(),
     internal open val relativeTo: Long = Clock.System.now().toEpochMilliseconds(),
 ) {
     abstract fun instance(): Controller

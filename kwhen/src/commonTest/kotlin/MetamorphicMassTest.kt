@@ -3,6 +3,8 @@ import ap.panini.kwhen.configs.ENConfig
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlin.test.Test
@@ -134,8 +136,8 @@ class MetamorphicMassTest {
         val failures = mutableListOf<String>()
         var totalCases = 0
         val zones = listOf(
-            TimeZone.of("America/New_York"),
-            TimeZone.of("Europe/Belgrade")
+            TimeZoneContext.System.get("America/New_York"),
+            TimeZoneContext.System.get("Europe/Belgrade")
         )
         val weekdays = listOf(
             "Monday" to kotlinx.datetime.DayOfWeek.MONDAY,
@@ -161,7 +163,7 @@ class MetamorphicMassTest {
             for ((y, m, d) in preDstDates) {
                 for (hour in listOf(0, 1, 12, 23)) {
                     val anchor = LocalDateTime(y, m, d, hour, 30, 0)
-                    val anchorMillis = anchor.toInstant(zone).toEpochMilliseconds()
+                    val anchorMillis = anchor.toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE).toEpochMilliseconds()
                     val parser = TimeParser(ENConfig(relativeTo = anchorMillis, timeZone = zone))
 
                     for ((dayName, expectedDow) in weekdays) {

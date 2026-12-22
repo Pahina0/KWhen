@@ -76,6 +76,7 @@ import ap.panini.kwhen.TimeParser
 import ap.panini.kwhen.configs.ENConfig
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toInstant
 
 val config = ENConfig(
@@ -85,7 +86,7 @@ val config = ENConfig(
         .toEpochMilliseconds(),
 
     // Timezone used for relative interval and calendar calculations
-    timeZone = TimeZone.of("Europe/London"),
+    timeZone = TimeZoneContext.System.get("Europe/London"),
 
     // Interpret ambiguous numeric dates as DD/MM/YYYY (default is false: MM/DD/YYYY)
     useEuropeanDate = true,

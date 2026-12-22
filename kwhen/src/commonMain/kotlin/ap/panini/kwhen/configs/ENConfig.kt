@@ -4,6 +4,7 @@ import ap.panini.kwhen.common.Controller
 import ap.panini.kwhen.en.ENController
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlin.time.ExperimentalTime
 
 /**
@@ -24,7 +25,7 @@ data class ENConfig @OptIn(ExperimentalTime::class) constructor(
     val night: Int = 20,
     val use24: Boolean = false,
     val useEuropeanDate: Boolean = false,
-    override val timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    override val timeZone: TimeZone = TimeZoneContext.System.currentTimeZone(),
     override val relativeTo: Long = Clock.System.now().toEpochMilliseconds(),
 ) : Config() {
     override fun instance(): Controller {

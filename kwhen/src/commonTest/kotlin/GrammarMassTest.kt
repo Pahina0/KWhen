@@ -507,7 +507,7 @@ class GrammarMassTest {
                     val p = resNat.first()
                     if (p.endTime == null) {
                         failures += "NATURAL DURATION NULL END on '$naturalSentence'"
-                    } else if (p.endTime!! <= p.startTime.first()) {
+                    } else if (p.endTime <= p.startTime.first()) {
                         failures += "NATURAL DURATION END <= START on '$naturalSentence': start=${p.startTime.first()} end=${p.endTime}"
                     }
                 }
@@ -522,7 +522,7 @@ class GrammarMassTest {
                     val p = resRev.first()
                     if (p.endTime == null) {
                         failures += "REVERSED DURATION NULL END on '$revSentence'"
-                    } else if (p.endTime!! <= p.startTime.first()) {
+                    } else if (p.endTime <= p.startTime.first()) {
                         failures += "REVERSED DURATION END <= START on '$revSentence': start=${p.startTime.first()} end=${p.endTime}"
                     }
                 }
@@ -569,10 +569,10 @@ class GrammarMassTest {
                     if (item.endTime == null) {
                         failures += "END TIME NULL on '$sentence'"
                     } else {
-                        if (item.endTime!!.dayOfWeek != endDow) {
-                            failures += "END DOW MISMATCH on '$sentence': expected $endDow, got ${item.endTime!!.dayOfWeek}"
+                        if (item.endTime.dayOfWeek != endDow) {
+                            failures += "END DOW MISMATCH on '$sentence': expected $endDow, got ${item.endTime.dayOfWeek}"
                         }
-                        if (item.endTime!! <= item.startTime.first()) {
+                        if (item.endTime <= item.startTime.first()) {
                             failures += "END <= START on '$sentence': start=${item.startTime.first()}, end=${item.endTime}"
                         }
                     }

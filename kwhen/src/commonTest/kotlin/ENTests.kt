@@ -6,6 +6,7 @@ import ap.panini.kwhen.util.copy
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.minus
 import kotlinx.datetime.number
 import kotlinx.datetime.plus
@@ -798,7 +799,7 @@ class ENTests {
         TimeParser(
             ENConfig(
                 relativeTo = 1743108408065,
-                timeZone = TimeZone.of("US/Eastern")
+                timeZone = TimeZoneContext.System.get("US/Eastern")
             )
         ).parse("something is happening at 5").let {
             it.first().let { parsed ->
@@ -813,7 +814,7 @@ class ENTests {
         TimeParser(
             ENConfig(
                 relativeTo = 1743108408065,
-                timeZone = TimeZone.of("US/Eastern")
+                timeZone = TimeZoneContext.System.get("US/Eastern")
             )
         ).parse("something is happening at 4").let {
             it.first().let { parsed ->
@@ -831,7 +832,7 @@ class ENTests {
         TimeParser(
             ENConfig(
                 relativeTo = 1743108408065,
-                timeZone = TimeZone.of("US/Eastern")
+                timeZone = TimeZoneContext.System.get("US/Eastern")
             )
         ).parse("something is happening at 4:18").let {
             it.first().let { parsed ->
@@ -850,7 +851,7 @@ class ENTests {
         TimeParser(
             ENConfig(
                 relativeTo = 1672546260000,
-                timeZone = TimeZone.of("US/Eastern")
+                timeZone = TimeZoneContext.System.get("US/Eastern")
             )
         ).parse("december is no more at 1").let {
             it[1].let { parsed ->
