@@ -33,7 +33,7 @@ internal class ENEnd(override val config: ENConfig) : MergerWhitespaceTrimmed(co
         // has an unknown number
         if (left.generalNumber == null) {
             val resolvedEnd = if (left.tagsDayOfWeek.isNotEmpty()) {
-                val dow = kotlinx.datetime.DayOfWeek.entries[left.tagsDayOfWeek.first().ordinal]
+                val dow = left.tagsDayOfWeek.first()
                 ap.panini.kwhen.util.resolveDayOfWeek(right?.startTime ?: left.startTime, dow)
             } else {
                 left.startTime

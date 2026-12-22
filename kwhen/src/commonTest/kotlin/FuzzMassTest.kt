@@ -46,7 +46,7 @@ class FuzzMassTest {
     @Test
     fun testFuzzShuffledVocabularyAndNumbers() {
         val rng = Random(seed = 1337)
-        val parser = TimeParser(ENConfig(relativeTo = anchorMillis, timeZone = zone))
+        val parser = TimeParser(ENConfig(timeZone = zone), clock = fixedClock(anchorMillis))
         val failures = mutableListOf<String>()
         val totalIterations = 1000
 
@@ -91,7 +91,7 @@ class FuzzMassTest {
 
     @Test
     fun testFuzzAdversarialNumericAndBoundaryInputs() {
-        val parser = TimeParser(ENConfig(relativeTo = anchorMillis, timeZone = zone))
+        val parser = TimeParser(ENConfig(timeZone = zone), clock = fixedClock(anchorMillis))
         val failures = mutableListOf<String>()
 
         val adversarialInputs = listOf(
@@ -163,7 +163,7 @@ class FuzzMassTest {
     @Test
     fun testFuzzUnicodeAndWhitespaceMutations() {
         val rng = Random(seed = 2026)
-        val parser = TimeParser(ENConfig(relativeTo = anchorMillis, timeZone = zone))
+        val parser = TimeParser(ENConfig(timeZone = zone), clock = fixedClock(anchorMillis))
         val failures = mutableListOf<String>()
         val totalIterations = 300
 

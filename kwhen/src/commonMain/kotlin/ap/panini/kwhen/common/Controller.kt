@@ -17,7 +17,7 @@ import kotlinx.datetime.plus
  * @property config
  * @constructor Create empty Controller
  */
-abstract class Controller(open val config: Config) {
+internal abstract class Controller(open val config: Config) {
     internal abstract val parsers: List<Parser>
     internal abstract val mergers: List<Merger>
 
@@ -172,7 +172,7 @@ abstract class Controller(open val config: Config) {
                     val st = if (date.tagsDayOfWeek.isNotEmpty()) {
                         date.tagsDayOfWeek.map {
                             dayOfWeek(
-                                date.startTime, DayOfWeek.entries[it.ordinal]
+                                date.startTime, it
                             )
                         }
                     } else listOf(date.startTime)
@@ -209,7 +209,7 @@ abstract class Controller(open val config: Config) {
                     val whole = date.repeatTag?.unPartial(date.repeatOften ?: 0.0)
                     val st = if (date.tagsDayOfWeek.isNotEmpty()) date.tagsDayOfWeek.map {
                         dayOfWeek(
-                            date.startTime, DayOfWeek.entries[it.ordinal]
+                            date.startTime, it
                         )
                     } else listOf(date.startTime)
                     var et = date.endTime

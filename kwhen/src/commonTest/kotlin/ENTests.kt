@@ -1,4 +1,4 @@
-import ap.panini.kwhen.DayOfWeek
+import kotlinx.datetime.DayOfWeek
 import ap.panini.kwhen.TimeParser
 import ap.panini.kwhen.TimeUnit
 import ap.panini.kwhen.configs.ENConfig
@@ -19,6 +19,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 import kotlin.time.measureTime
 
 @OptIn(ExperimentalTime::class)
@@ -600,7 +601,7 @@ class ENTests {
         val fixedAnchor = LocalDateTime(2025, 6, 11, 10, 0, 0)
             .toInstant(TimeZone.UTC)
             .toEpochMilliseconds()
-        val fixedParser = TimeParser(ENConfig(relativeTo = fixedAnchor, timeZone = TimeZone.UTC))
+        val fixedParser = TimeParser(ENConfig(timeZone = TimeZone.UTC), clock = fixedClock(fixedAnchor))
 
         fixedParser.parse("I will return in half a day").also {
             assertEquals(1, it.size)
@@ -798,9 +799,9 @@ class ENTests {
         // Thu Mar 27 2025 16:46:48.065
         TimeParser(
             ENConfig(
-                relativeTo = 1743108408065,
                 timeZone = TimeZoneContext.System.get("US/Eastern")
-            )
+            ),
+            clock = fixedClock(1743108408065)
         ).parse("something is happening at 5").let {
             it.first().let { parsed ->
                 assertEquals("at 5", parsed.text.trim())
@@ -813,9 +814,9 @@ class ENTests {
         // Thu Mar 27 2025 16:46:48.065
         TimeParser(
             ENConfig(
-                relativeTo = 1743108408065,
                 timeZone = TimeZoneContext.System.get("US/Eastern")
-            )
+            ),
+            clock = fixedClock(1743108408065)
         ).parse("something is happening at 4").let {
             it.first().let { parsed ->
                 assertEquals("at 4", parsed.text.trim())
@@ -831,9 +832,9 @@ class ENTests {
         // Thu Mar 27 2025 16:46:48.065
         TimeParser(
             ENConfig(
-                relativeTo = 1743108408065,
                 timeZone = TimeZoneContext.System.get("US/Eastern")
-            )
+            ),
+            clock = fixedClock(1743108408065)
         ).parse("something is happening at 4:18").let {
             it.first().let { parsed ->
                 assertEquals("at 4:18", parsed.text.trim())
@@ -850,9 +851,9 @@ class ENTests {
         // Sat Dec 31 2022 23:11:00.000
         TimeParser(
             ENConfig(
-                relativeTo = 1672546260000,
                 timeZone = TimeZoneContext.System.get("US/Eastern")
-            )
+            ),
+            clock = fixedClock(1672546260000)
         ).parse("december is no more at 1").let {
             it[1].let { parsed ->
                 assertEquals("at 1", parsed.text.trim())
@@ -887,8 +888,8 @@ class ENTests {
             )
             assertEquals(18, parsed.startTime[0].hour)
             assertEquals(18, parsed.startTime[1].hour)
-            assertEquals(kotlinx.datetime.DayOfWeek.TUESDAY, parsed.startTime[1].dayOfWeek)
-            assertEquals(kotlinx.datetime.DayOfWeek.FRIDAY, parsed.startTime[0].dayOfWeek)
+            assertEquals(DayOfWeek.TUESDAY, parsed.startTime[1].dayOfWeek)
+            assertEquals(DayOfWeek.FRIDAY, parsed.startTime[0].dayOfWeek)
         }
 
         TimeParser().parse("Every monday and thurs at 9:30pm we have a big dinner!")[0].let { parsed ->
@@ -906,8 +907,8 @@ class ENTests {
             assertEquals(30, parsed.startTime[1].minute)
             assertEquals(1, parsed.repeatOften)
             assertEquals(TimeUnit.WEEK, parsed.repeatTag)
-            assertEquals(kotlinx.datetime.DayOfWeek.THURSDAY, parsed.startTime[0].dayOfWeek)
-            assertEquals(kotlinx.datetime.DayOfWeek.MONDAY, parsed.startTime[1].dayOfWeek)
+            assertEquals(DayOfWeek.THURSDAY, parsed.startTime[0].dayOfWeek)
+            assertEquals(DayOfWeek.MONDAY, parsed.startTime[1].dayOfWeek)
         }
     }
 
@@ -1502,7 +1503,7 @@ class ENTests {
         val fixedAnchor = LocalDateTime(2025, 6, 11, 10, 0, 0)
             .toInstant(TimeZone.UTC)
             .toEpochMilliseconds()
-        val fixedParser = TimeParser(ENConfig(relativeTo = fixedAnchor, timeZone = TimeZone.UTC))
+        val fixedParser = TimeParser(ENConfig(timeZone = TimeZone.UTC), clock = fixedClock(fixedAnchor))
 
         fixedParser.parse("The alarm will trigger in 1 second").let {
             assertEquals(1, it.size)
@@ -1514,7 +1515,7 @@ class ENTests {
         }
 
         // Bug 7: ENBegin preserves existing left.tagsTimeStart
-        val enBegin = ap.panini.kwhen.en.mergers.ENBegin(ENConfig(use24 = true, relativeTo = fixedAnchor, timeZone = TimeZone.UTC))
+        val enBegin = ap.panini.kwhen.en.mergers.ENBegin(ENConfig(use24 = true, timeZone = TimeZone.UTC).withReference(Instant.fromEpochMilliseconds(fixedAnchor)))
         val tokenWithStartTag = config.getDateTime(
             text = "5",
             tagsTimeStart = setOf(TimeUnit.DAY),
@@ -1539,7 +1540,7 @@ class ENTests {
         val lateNightAnchor = LocalDateTime(2025, 6, 11, 22, 0, 0)
             .toInstant(TimeZone.UTC)
             .toEpochMilliseconds()
-        TimeParser(ENConfig(relativeTo = lateNightAnchor, timeZone = TimeZone.UTC))
+        TimeParser(ENConfig(timeZone = TimeZone.UTC), clock = fixedClock(lateNightAnchor))
             .parse("See you tomorrow at 9:30").let {
                 assertEquals(1, it.size)
                 assertEquals("tomorrow at 9:30", it[0].text.trim())
@@ -1583,7 +1584,7 @@ class ENTests {
             assertEquals(1, it.size)
             assertEquals("on Friday at noon", it[0].text.trim())
             assertEquals(12, it[0].startTime.first().hour)
-            assertEquals(kotlinx.datetime.DayOfWeek.FRIDAY, it[0].startTime.first().dayOfWeek)
+            assertEquals(DayOfWeek.FRIDAY, it[0].startTime.first().dayOfWeek)
         }
 
         // 3. Repeating team sync every Monday at 10am
@@ -1594,7 +1595,7 @@ class ENTests {
             assertEquals(0, it[0].startTime.first().minute)
             assertEquals(1, it[0].repeatOften)
             assertEquals(TimeUnit.WEEK, it[0].repeatTag)
-            assertEquals(kotlinx.datetime.DayOfWeek.MONDAY, it[0].startTime.first().dayOfWeek)
+            assertEquals(DayOfWeek.MONDAY, it[0].startTime.first().dayOfWeek)
         }
 
         // 4. Recurring meeting every other Tuesday at 3:15pm
@@ -1605,7 +1606,7 @@ class ENTests {
             assertEquals(15, it[0].startTime.first().minute)
             assertEquals(2, it[0].repeatOften)
             assertEquals(TimeUnit.WEEK, it[0].repeatTag)
-            assertEquals(kotlinx.datetime.DayOfWeek.TUESDAY, it[0].startTime.first().dayOfWeek)
+            assertEquals(DayOfWeek.TUESDAY, it[0].startTime.first().dayOfWeek)
         }
 
         // 5. Taxes reminder
@@ -1650,7 +1651,7 @@ class ENTests {
             assertEquals(1, it.size)
             assertEquals(18, it[0].startTime.first().hour)
             assertEquals(45, it[0].startTime.first().minute)
-            assertEquals(kotlinx.datetime.DayOfWeek.FRIDAY, it[0].startTime.first().dayOfWeek)
+            assertEquals(DayOfWeek.FRIDAY, it[0].startTime.first().dayOfWeek)
         }
 
         // 11. Doctor appointment date with time
@@ -1667,7 +1668,7 @@ class ENTests {
             assertEquals(1, it.size)
             assertEquals(19, it[0].startTime.first().hour)
             assertEquals(23, it[0].endTime!!.hour)
-            assertEquals(kotlinx.datetime.DayOfWeek.SATURDAY, it[0].startTime.first().dayOfWeek)
+            assertEquals(DayOfWeek.SATURDAY, it[0].startTime.first().dayOfWeek)
         }
 
         // 13. Daily standup
@@ -1727,7 +1728,7 @@ class ENTests {
         parserFinal.parse("take bus 42 on Monday").let {
             assertEquals(1, it.size, "Should only extract 'on Monday' and ignore bus 42")
             assertEquals("on Monday", it[0].text.trim())
-            assertEquals(kotlinx.datetime.DayOfWeek.MONDAY, it[0].startTime.first().dayOfWeek)
+            assertEquals(DayOfWeek.MONDAY, it[0].startTime.first().dayOfWeek)
         }
 
         // "flight 747 on Dec 25 at 6am" -> 747 is a flight number
@@ -1748,7 +1749,7 @@ class ENTests {
         val fixedAnchor = LocalDateTime(2025, 6, 11, 10, 0, 0)
             .toInstant(TimeZone.UTC)
             .toEpochMilliseconds()
-        val fixedParser = TimeParser(ENConfig(use24 = true, relativeTo = fixedAnchor, timeZone = TimeZone.UTC))
+        val fixedParser = TimeParser(ENConfig(use24 = true, timeZone = TimeZone.UTC), clock = fixedClock(fixedAnchor))
 
         // "In 5 minutes a bell rings" -> trailing 'a' must not overwrite '5' in MergerGeneralTags
         fixedParser.parse("In 5 minutes a bell rings").let {
@@ -1931,7 +1932,7 @@ class ENTests {
         val fixedAnchor = LocalDateTime(2025, 6, 11, 10, 0, 0)
             .toInstant(TimeZone.UTC)
             .toEpochMilliseconds()
-        val fixedParser = TimeParser(ENConfig(relativeTo = fixedAnchor, timeZone = TimeZone.UTC))
+        val fixedParser = TimeParser(ENConfig(timeZone = TimeZone.UTC), clock = fixedClock(fixedAnchor))
 
         fixedParser.parse("The contract expires after 2 years").let {
             assertEquals(1, it.size)
@@ -1977,7 +1978,7 @@ class ENTests {
             assertEquals(2025, it[0].startTime.first().year)
             assertEquals(6, it[0].startTime.first().month.number)
             assertEquals(19, it[0].startTime.first().day) // June 16 (Mon) + 3 days = June 19 (Thu)
-            assertEquals(kotlinx.datetime.DayOfWeek.THURSDAY, it[0].startTime.first().dayOfWeek)
+            assertEquals(DayOfWeek.THURSDAY, it[0].startTime.first().dayOfWeek)
         }
     }
 
@@ -1985,7 +1986,7 @@ class ENTests {
     fun testMonthRolloverTomorrowYesterday() {
         // Jan 31 boundary: tomorrow is Feb 1
         val jan31Anchor = LocalDateTime(2025, 1, 31, 8, 0, 0).toInstant(TimeZone.UTC).toEpochMilliseconds()
-        val jan31Parser = TimeParser(ENConfig(relativeTo = jan31Anchor, timeZone = TimeZone.UTC))
+        val jan31Parser = TimeParser(ENConfig(timeZone = TimeZone.UTC), clock = fixedClock(jan31Anchor))
 
         jan31Parser.parse("meeting at 3pm tomorrow").let {
             assertEquals(1, it.size)
@@ -1998,7 +1999,7 @@ class ENTests {
 
         // Mar 1 boundary: yesterday is Feb 28
         val mar1Anchor = LocalDateTime(2025, 3, 1, 8, 0, 0).toInstant(TimeZone.UTC).toEpochMilliseconds()
-        val mar1Parser = TimeParser(ENConfig(relativeTo = mar1Anchor, timeZone = TimeZone.UTC))
+        val mar1Parser = TimeParser(ENConfig(timeZone = TimeZone.UTC), clock = fixedClock(mar1Anchor))
 
         mar1Parser.parse("happened at 3pm yesterday").let {
             assertEquals(1, it.size)
@@ -2011,7 +2012,7 @@ class ENTests {
 
         // Dec 31 boundary: tomorrow is Jan 1 of next year
         val dec31Anchor = LocalDateTime(2025, 12, 31, 8, 0, 0).toInstant(TimeZone.UTC).toEpochMilliseconds()
-        val dec31Parser = TimeParser(ENConfig(relativeTo = dec31Anchor, timeZone = TimeZone.UTC))
+        val dec31Parser = TimeParser(ENConfig(timeZone = TimeZone.UTC), clock = fixedClock(dec31Anchor))
 
         dec31Parser.parse("party at 3pm tomorrow").let {
             assertEquals(1, it.size)
@@ -2026,7 +2027,7 @@ class ENTests {
     @Test
     fun testNaturalOrderDurationRanges() {
         val anchor = LocalDateTime(2025, 6, 11, 8, 0, 0).toInstant(TimeZone.UTC).toEpochMilliseconds()
-        val parser = TimeParser(ENConfig(relativeTo = anchor, timeZone = TimeZone.UTC))
+        val parser = TimeParser(ENConfig(timeZone = TimeZone.UTC), clock = fixedClock(anchor))
 
         // Natural order: <start> for <duration>
         parser.parse("Vacation from June 3rd for 3 days").let {
@@ -2054,14 +2055,14 @@ class ENTests {
     @Test
     fun testWeekdayRangesAndPrefixes() {
         val anchor = LocalDateTime(2025, 6, 11, 8, 0, 0).toInstant(TimeZone.UTC).toEpochMilliseconds()
-        val parser = TimeParser(ENConfig(relativeTo = anchor, timeZone = TimeZone.UTC))
+        val parser = TimeParser(ENConfig(timeZone = TimeZone.UTC), clock = fixedClock(anchor))
 
         // "from Monday to Friday"
         parser.parse("The workshop runs from Monday to Friday").let {
             assertEquals(1, it.size)
             assertEquals("from Monday to Friday", it[0].text.trim())
-            assertEquals(kotlinx.datetime.DayOfWeek.MONDAY, it[0].startTime.first().dayOfWeek)
-            assertEquals(kotlinx.datetime.DayOfWeek.FRIDAY, it[0].endTime!!.dayOfWeek)
+            assertEquals(DayOfWeek.MONDAY, it[0].startTime.first().dayOfWeek)
+            assertEquals(DayOfWeek.FRIDAY, it[0].endTime!!.dayOfWeek)
             assertTrue(it[0].endTime!! > it[0].startTime.first())
         }
 
@@ -2069,15 +2070,15 @@ class ENTests {
         parser.parse("Course starting Monday until Friday").let {
             assertEquals(1, it.size)
             assertEquals("starting Monday until Friday", it[0].text.trim())
-            assertEquals(kotlinx.datetime.DayOfWeek.MONDAY, it[0].startTime.first().dayOfWeek)
-            assertEquals(kotlinx.datetime.DayOfWeek.FRIDAY, it[0].endTime!!.dayOfWeek)
+            assertEquals(DayOfWeek.MONDAY, it[0].startTime.first().dayOfWeek)
+            assertEquals(DayOfWeek.FRIDAY, it[0].endTime!!.dayOfWeek)
         }
 
         // "this Saturday" / "this week"
         parser.parse("Join us this Saturday").let {
             assertEquals(1, it.size)
             assertEquals("this Saturday", it[0].text.trim())
-            assertEquals(kotlinx.datetime.DayOfWeek.SATURDAY, it[0].startTime.first().dayOfWeek)
+            assertEquals(DayOfWeek.SATURDAY, it[0].startTime.first().dayOfWeek)
         }
 
         parser.parse("Sync this week").let {
@@ -2091,14 +2092,14 @@ class ENTests {
             assertEquals(1, it.size)
             assertEquals("on sat. at 3pm", it[0].text.trim())
             assertEquals(15, it[0].startTime.first().hour)
-            assertEquals(kotlinx.datetime.DayOfWeek.SATURDAY, it[0].startTime.first().dayOfWeek)
+            assertEquals(DayOfWeek.SATURDAY, it[0].startTime.first().dayOfWeek)
         }
     }
 
     @Test
     fun testSpecificTimeAndVagueTimeOfDayDisambiguation() {
         val anchor = LocalDateTime(2025, 6, 11, 8, 0, 0).toInstant(TimeZone.UTC).toEpochMilliseconds()
-        val parser = TimeParser(ENConfig(relativeTo = anchor, timeZone = TimeZone.UTC))
+        val parser = TimeParser(ENConfig(timeZone = TimeZone.UTC), clock = fixedClock(anchor))
 
         // "at 8am in the morning" -> single expression at 08:00
         parser.parse("flight is at 8am in the morning").let {

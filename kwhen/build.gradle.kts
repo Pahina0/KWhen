@@ -2,6 +2,7 @@ import com.vanniktech.maven.publish.JavadocJar
 import com.vanniktech.maven.publish.KotlinMultiplatform
 import com.vanniktech.maven.publish.SourcesJar
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -15,6 +16,14 @@ plugins {
 
 kotlin {
     applyDefaultHierarchyTemplate()
+
+    // every public declaration must say so explicitly, so nothing becomes API by accident
+    explicitApi()
+
+    // keeps a checked-in dump of the public ABI (kwhen/api/); the check task fails if it changes unexpectedly
+    @OptIn(ExperimentalAbiValidation::class)
+    abiValidation()
+
     jvm {
         compilerOptions {
             jvmTarget.set(JvmTarget.DEFAULT)

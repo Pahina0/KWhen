@@ -1,0 +1,92 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, iosX64, linuxX64, mingwX64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <KWhen:kwhen>
+abstract enum class ap.panini.kwhen/TimeUnit : kotlin/Enum<ap.panini.kwhen/TimeUnit> { // ap.panini.kwhen/TimeUnit|null[0]
+    enum entry DAY // ap.panini.kwhen/TimeUnit.DAY|null[0]
+    enum entry HOUR // ap.panini.kwhen/TimeUnit.HOUR|null[0]
+    enum entry MINUTE // ap.panini.kwhen/TimeUnit.MINUTE|null[0]
+    enum entry MONTH // ap.panini.kwhen/TimeUnit.MONTH|null[0]
+    enum entry SECOND // ap.panini.kwhen/TimeUnit.SECOND|null[0]
+    enum entry WEEK // ap.panini.kwhen/TimeUnit.WEEK|null[0]
+    enum entry YEAR // ap.panini.kwhen/TimeUnit.YEAR|null[0]
+
+    final val entries // ap.panini.kwhen/TimeUnit.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<ap.panini.kwhen/TimeUnit> // ap.panini.kwhen/TimeUnit.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): ap.panini.kwhen/TimeUnit // ap.panini.kwhen/TimeUnit.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<ap.panini.kwhen/TimeUnit> // ap.panini.kwhen/TimeUnit.values|values#static(){}[0]
+}
+
+final class ap.panini.kwhen.configs/ENConfig : ap.panini.kwhen.configs/Config { // ap.panini.kwhen.configs/ENConfig|null[0]
+    constructor <init>(kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlinx.datetime/TimeZone = ...) // ap.panini.kwhen.configs/ENConfig.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Boolean;kotlin.Boolean;kotlinx.datetime.TimeZone){}[0]
+
+    final val afternoon // ap.panini.kwhen.configs/ENConfig.afternoon|{}afternoon[0]
+        final fun <get-afternoon>(): kotlin/Int // ap.panini.kwhen.configs/ENConfig.afternoon.<get-afternoon>|<get-afternoon>(){}[0]
+    final val evening // ap.panini.kwhen.configs/ENConfig.evening|{}evening[0]
+        final fun <get-evening>(): kotlin/Int // ap.panini.kwhen.configs/ENConfig.evening.<get-evening>|<get-evening>(){}[0]
+    final val morning // ap.panini.kwhen.configs/ENConfig.morning|{}morning[0]
+        final fun <get-morning>(): kotlin/Int // ap.panini.kwhen.configs/ENConfig.morning.<get-morning>|<get-morning>(){}[0]
+    final val night // ap.panini.kwhen.configs/ENConfig.night|{}night[0]
+        final fun <get-night>(): kotlin/Int // ap.panini.kwhen.configs/ENConfig.night.<get-night>|<get-night>(){}[0]
+    final val use24 // ap.panini.kwhen.configs/ENConfig.use24|{}use24[0]
+        final fun <get-use24>(): kotlin/Boolean // ap.panini.kwhen.configs/ENConfig.use24.<get-use24>|<get-use24>(){}[0]
+    final val useEuropeanDate // ap.panini.kwhen.configs/ENConfig.useEuropeanDate|{}useEuropeanDate[0]
+        final fun <get-useEuropeanDate>(): kotlin/Boolean // ap.panini.kwhen.configs/ENConfig.useEuropeanDate.<get-useEuropeanDate>|<get-useEuropeanDate>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // ap.panini.kwhen.configs/ENConfig.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // ap.panini.kwhen.configs/ENConfig.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // ap.panini.kwhen.configs/ENConfig.toString|toString(){}[0]
+}
+
+final class ap.panini.kwhen/Parsed { // ap.panini.kwhen/Parsed|null[0]
+    constructor <init>(kotlin/String, kotlin.ranges/IntRange, kotlin.collections/List<kotlinx.datetime/LocalDateTime>, kotlinx.datetime/LocalDateTime? = ..., kotlin.collections/Set<ap.panini.kwhen/TimeUnit> = ..., kotlin.collections/Set<ap.panini.kwhen/TimeUnit> = ..., ap.panini.kwhen/TimeUnit? = ..., kotlin/Int? = ...) // ap.panini.kwhen/Parsed.<init>|<init>(kotlin.String;kotlin.ranges.IntRange;kotlin.collections.List<kotlinx.datetime.LocalDateTime>;kotlinx.datetime.LocalDateTime?;kotlin.collections.Set<ap.panini.kwhen.TimeUnit>;kotlin.collections.Set<ap.panini.kwhen.TimeUnit>;ap.panini.kwhen.TimeUnit?;kotlin.Int?){}[0]
+
+    final val endTime // ap.panini.kwhen/Parsed.endTime|{}endTime[0]
+        final fun <get-endTime>(): kotlinx.datetime/LocalDateTime? // ap.panini.kwhen/Parsed.endTime.<get-endTime>|<get-endTime>(){}[0]
+    final val range // ap.panini.kwhen/Parsed.range|{}range[0]
+        final fun <get-range>(): kotlin.ranges/IntRange // ap.panini.kwhen/Parsed.range.<get-range>|<get-range>(){}[0]
+    final val repeatOften // ap.panini.kwhen/Parsed.repeatOften|{}repeatOften[0]
+        final fun <get-repeatOften>(): kotlin/Int? // ap.panini.kwhen/Parsed.repeatOften.<get-repeatOften>|<get-repeatOften>(){}[0]
+    final val repeatTag // ap.panini.kwhen/Parsed.repeatTag|{}repeatTag[0]
+        final fun <get-repeatTag>(): ap.panini.kwhen/TimeUnit? // ap.panini.kwhen/Parsed.repeatTag.<get-repeatTag>|<get-repeatTag>(){}[0]
+    final val startTime // ap.panini.kwhen/Parsed.startTime|{}startTime[0]
+        final fun <get-startTime>(): kotlin.collections/List<kotlinx.datetime/LocalDateTime> // ap.panini.kwhen/Parsed.startTime.<get-startTime>|<get-startTime>(){}[0]
+    final val tagsTimeEnd // ap.panini.kwhen/Parsed.tagsTimeEnd|{}tagsTimeEnd[0]
+        final fun <get-tagsTimeEnd>(): kotlin.collections/Set<ap.panini.kwhen/TimeUnit> // ap.panini.kwhen/Parsed.tagsTimeEnd.<get-tagsTimeEnd>|<get-tagsTimeEnd>(){}[0]
+    final val tagsTimeStart // ap.panini.kwhen/Parsed.tagsTimeStart|{}tagsTimeStart[0]
+        final fun <get-tagsTimeStart>(): kotlin.collections/Set<ap.panini.kwhen/TimeUnit> // ap.panini.kwhen/Parsed.tagsTimeStart.<get-tagsTimeStart>|<get-tagsTimeStart>(){}[0]
+    final val text // ap.panini.kwhen/Parsed.text|{}text[0]
+        final fun <get-text>(): kotlin/String // ap.panini.kwhen/Parsed.text.<get-text>|<get-text>(){}[0]
+
+    final fun component1(): kotlin/String // ap.panini.kwhen/Parsed.component1|component1(){}[0]
+    final fun component2(): kotlin.ranges/IntRange // ap.panini.kwhen/Parsed.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<kotlinx.datetime/LocalDateTime> // ap.panini.kwhen/Parsed.component3|component3(){}[0]
+    final fun component4(): kotlinx.datetime/LocalDateTime? // ap.panini.kwhen/Parsed.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/Set<ap.panini.kwhen/TimeUnit> // ap.panini.kwhen/Parsed.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/Set<ap.panini.kwhen/TimeUnit> // ap.panini.kwhen/Parsed.component6|component6(){}[0]
+    final fun component7(): ap.panini.kwhen/TimeUnit? // ap.panini.kwhen/Parsed.component7|component7(){}[0]
+    final fun component8(): kotlin/Int? // ap.panini.kwhen/Parsed.component8|component8(){}[0]
+    final fun copy(kotlin/String = ..., kotlin.ranges/IntRange = ..., kotlin.collections/List<kotlinx.datetime/LocalDateTime> = ..., kotlinx.datetime/LocalDateTime? = ..., kotlin.collections/Set<ap.panini.kwhen/TimeUnit> = ..., kotlin.collections/Set<ap.panini.kwhen/TimeUnit> = ..., ap.panini.kwhen/TimeUnit? = ..., kotlin/Int? = ...): ap.panini.kwhen/Parsed // ap.panini.kwhen/Parsed.copy|copy(kotlin.String;kotlin.ranges.IntRange;kotlin.collections.List<kotlinx.datetime.LocalDateTime>;kotlinx.datetime.LocalDateTime?;kotlin.collections.Set<ap.panini.kwhen.TimeUnit>;kotlin.collections.Set<ap.panini.kwhen.TimeUnit>;ap.panini.kwhen.TimeUnit?;kotlin.Int?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // ap.panini.kwhen/Parsed.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // ap.panini.kwhen/Parsed.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // ap.panini.kwhen/Parsed.toString|toString(){}[0]
+}
+
+final class ap.panini.kwhen/TimeParser { // ap.panini.kwhen/TimeParser|null[0]
+    constructor <init>(ap.panini.kwhen.configs/Config = ..., kotlin.time/Clock = ...) // ap.panini.kwhen/TimeParser.<init>|<init>(ap.panini.kwhen.configs.Config;kotlin.time.Clock){}[0]
+
+    final val config // ap.panini.kwhen/TimeParser.config|{}config[0]
+        final fun <get-config>(): ap.panini.kwhen.configs/Config // ap.panini.kwhen/TimeParser.config.<get-config>|<get-config>(){}[0]
+
+    final fun parse(kotlin/String, kotlin.time/Instant = ...): kotlin.collections/List<ap.panini.kwhen/Parsed> // ap.panini.kwhen/TimeParser.parse|parse(kotlin.String;kotlin.time.Instant){}[0]
+}
+
+sealed class ap.panini.kwhen.configs/Config { // ap.panini.kwhen.configs/Config|null[0]
+    final val timeZone // ap.panini.kwhen.configs/Config.timeZone|{}timeZone[0]
+        final fun <get-timeZone>(): kotlinx.datetime/TimeZone // ap.panini.kwhen.configs/Config.timeZone.<get-timeZone>|<get-timeZone>(){}[0]
+}

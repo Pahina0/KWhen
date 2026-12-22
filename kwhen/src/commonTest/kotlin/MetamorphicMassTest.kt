@@ -29,10 +29,9 @@ class MetamorphicMassTest {
                 val anchorInst = anchor.toInstant(utc)
                 val config = ENConfig(
                     use24 = false,
-                    relativeTo = anchorInst.toEpochMilliseconds(),
                     timeZone = utc
                 )
-                val parser = TimeParser(config)
+                val parser = TimeParser(config, clock = fixedClock(anchorInst.toEpochMilliseconds()))
 
                 // Test bare hours "at 1" .. "at 12" and colon times "1:15" .. "12:15"
                 for (targetHour in 1..12) {
@@ -91,7 +90,7 @@ class MetamorphicMassTest {
 
         for (anchor in boundaryAnchors) {
             val anchorMillis = anchor.toInstant(utc).toEpochMilliseconds()
-            val parser = TimeParser(ENConfig(relativeTo = anchorMillis, timeZone = utc))
+            val parser = TimeParser(ENConfig(timeZone = utc), clock = fixedClock(anchorMillis))
 
             // 1. "tomorrow" -> anchor.date + 1 day
             totalCases++
@@ -164,7 +163,7 @@ class MetamorphicMassTest {
                 for (hour in listOf(0, 1, 12, 23)) {
                     val anchor = LocalDateTime(y, m, d, hour, 30, 0)
                     val anchorMillis = anchor.toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE).toEpochMilliseconds()
-                    val parser = TimeParser(ENConfig(relativeTo = anchorMillis, timeZone = zone))
+                    val parser = TimeParser(ENConfig(timeZone = zone), clock = fixedClock(anchorMillis))
 
                     for ((dayName, expectedDow) in weekdays) {
                         totalCases++
@@ -197,7 +196,7 @@ class MetamorphicMassTest {
         val failures = mutableListOf<String>()
         var totalCases = 0
         val anchorMillis = LocalDateTime(2025, 6, 11, 9, 0, 0).toInstant(utc).toEpochMilliseconds()
-        val parser = TimeParser(ENConfig(use24 = true, relativeTo = anchorMillis, timeZone = utc))
+        val parser = TimeParser(ENConfig(use24 = true, timeZone = utc), clock = fixedClock(anchorMillis))
 
         val expressions = listOf(
             "today",

@@ -95,10 +95,9 @@ class GrammarMassTest {
                 val config = ENConfig(
                     use24 = time.use24,
                     useEuropeanDate = date.useEuropeanDate,
-                    relativeTo = anchorMillis,
                     timeZone = zone
                 )
-                val parser = TimeParser(config)
+                val parser = TimeParser(config, clock = fixedClock(anchorMillis))
 
                 // Test both "{Date} {Time}" and "{Time} {Date}"
                 for (sentence in listOf(
@@ -152,7 +151,7 @@ class GrammarMassTest {
     fun testMassRelativeOffsetsAndPartials() {
         val failures = mutableListOf<String>()
         var totalCases = 0
-        val parser = TimeParser(ENConfig(relativeTo = anchorMillis, timeZone = zone))
+        val parser = TimeParser(ENConfig(timeZone = zone), clock = fixedClock(anchorMillis))
 
         val prepositions = listOf("in", "after", "starting in")
         val numberSpec = listOf(
@@ -272,7 +271,7 @@ class GrammarMassTest {
     fun testMassRangesAndRecurrence() {
         val failures = mutableListOf<String>()
         var totalCases = 0
-        val parser = TimeParser(ENConfig(use24 = true, relativeTo = anchorMillis, timeZone = zone))
+        val parser = TimeParser(ENConfig(use24 = true, timeZone = zone), clock = fixedClock(anchorMillis))
 
         val startHours = listOf("8am" to 8, "10am" to 10, "1pm" to 13)
         val endConnectors = listOf("to", "until", "till", "-")
@@ -335,7 +334,7 @@ class GrammarMassTest {
     fun testMassMultiExpressionSentences() {
         val failures = mutableListOf<String>()
         var totalCases = 0
-        val parser = TimeParser(ENConfig(use24 = true, relativeTo = anchorMillis, timeZone = zone))
+        val parser = TimeParser(ENConfig(use24 = true, timeZone = zone), clock = fixedClock(anchorMillis))
 
         // Expressions with varying tag counts / points (1 tag vs 2 tags vs 3 tags)
         val expressions = listOf(
@@ -399,7 +398,7 @@ class GrammarMassTest {
     fun testMassDistractorNumbersAndArticlesSurroundingExpressions() {
         val failures = mutableListOf<String>()
         var totalCases = 0
-        val parser = TimeParser(ENConfig(use24 = true, relativeTo = anchorMillis, timeZone = zone))
+        val parser = TimeParser(ENConfig(use24 = true, timeZone = zone), clock = fixedClock(anchorMillis))
 
         val expressions = listOf(
             "today",
@@ -480,7 +479,7 @@ class GrammarMassTest {
     fun testMassNaturalDurationRanges() {
         val failures = mutableListOf<String>()
         var totalCases = 0
-        val parser = TimeParser(ENConfig(relativeTo = anchorMillis, timeZone = zone))
+        val parser = TimeParser(ENConfig(timeZone = zone), clock = fixedClock(anchorMillis))
 
         val starts = listOf(
             "June 3rd",
@@ -540,7 +539,7 @@ class GrammarMassTest {
     fun testMassWeekdayRanges() {
         val failures = mutableListOf<String>()
         var totalCases = 0
-        val parser = TimeParser(ENConfig(relativeTo = anchorMillis, timeZone = zone))
+        val parser = TimeParser(ENConfig(timeZone = zone), clock = fixedClock(anchorMillis))
 
         val days = listOf(
             "Monday" to kotlinx.datetime.DayOfWeek.MONDAY,
@@ -591,7 +590,7 @@ class GrammarMassTest {
     fun testMassSpecificAndVagueTimeOfDayDisambiguation() {
         val failures = mutableListOf<String>()
         var totalCases = 0
-        val parser = TimeParser(ENConfig(relativeTo = anchorMillis, timeZone = zone))
+        val parser = TimeParser(ENConfig(timeZone = zone), clock = fixedClock(anchorMillis))
 
         data class TimePair(
             val clockStr: String,

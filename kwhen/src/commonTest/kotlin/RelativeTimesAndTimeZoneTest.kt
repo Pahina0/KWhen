@@ -8,7 +8,9 @@ import kotlinx.datetime.toInstant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
 class RelativeTimesAndTimeZoneTest {
 
@@ -18,9 +20,9 @@ class RelativeTimesAndTimeZoneTest {
         TimeParser(
             ENConfig(
                 // Date and time (GMT): Sunday, February 23, 2025 3:34:05 AM
-                relativeTo = 1740281640000,
                 timeZone = TimeZoneContext.System.get("Europe/Belgrade")
-            )
+            ),
+            clock = fixedClock(1740281640000)
         ).parse(
             "I have to go ski tomorrow"
         ).let {
@@ -45,9 +47,9 @@ class RelativeTimesAndTimeZoneTest {
 
         TimeParser(
             ENConfig(
-                relativeTo = beforeSpringForward,
                 timeZone = nyZone
-            )
+            ),
+            clock = fixedClock(beforeSpringForward)
         ).parse("We have a meeting on Monday").let {
             assertEquals(1, it.size)
             assertEquals(kotlinx.datetime.DayOfWeek.MONDAY, it[0].startTime.first().dayOfWeek)
@@ -65,9 +67,9 @@ class RelativeTimesAndTimeZoneTest {
 
         TimeParser(
             ENConfig(
-                relativeTo = beforeFallBack,
                 timeZone = nyZone
-            )
+            ),
+            clock = fixedClock(beforeFallBack)
         ).parse("We have a meeting on Friday").let {
             assertEquals(1, it.size)
             assertEquals(
@@ -80,6 +82,42 @@ class RelativeTimesAndTimeZoneTest {
                 it[0].startTime.first()
             )
         }
+    }
+
+    @Test
+    fun longLivedParserResolvesAgainstCallTimeTest() {
+        // a clock that the test moves forward, like real time passing while an app keeps one parser
+        var current = LocalDateTime(2025, 6, 11, 8, 0, 0).toInstant(TimeZone.UTC)
+        val clock = object : Clock {
+            override fun now(): Instant = current
+        }
+        val parser = TimeParser(ENConfig(timeZone = TimeZone.UTC), clock = clock)
+
+        assertEquals(
+            LocalDateTime(2025, 6, 12, 8, 0, 0),
+            parser.parse("see you tomorrow").first().startTime.first()
+        )
+
+        current = LocalDateTime(2025, 6, 13, 8, 0, 0).toInstant(TimeZone.UTC)
+        assertEquals(
+            LocalDateTime(2025, 6, 14, 8, 0, 0),
+            parser.parse("see you tomorrow").first().startTime.first(),
+            "the same parser instance must resolve 'tomorrow' against the time of the call"
+        )
+    }
+
+    @Test
+    fun explicitNowOverridesClockTest() {
+        val parser = TimeParser(
+            ENConfig(timeZone = TimeZone.UTC),
+            clock = fixedClock(LocalDateTime(2025, 6, 11, 8, 0, 0).toInstant(TimeZone.UTC).toEpochMilliseconds())
+        )
+        val now = LocalDateTime(2030, 1, 31, 20, 15, 0).toInstant(TimeZone.UTC)
+
+        assertEquals(
+            LocalDateTime(2030, 2, 1, 20, 15, 0),
+            parser.parse("see you tomorrow", now = now).first().startTime.first()
+        )
     }
 
 }

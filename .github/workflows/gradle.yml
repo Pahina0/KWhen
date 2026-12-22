@@ -15,7 +15,7 @@ jobs:
     strategy:
       matrix:
         include:
-          - target: iosSimulatorArm64Test
+          - target: iosSimulatorArm64Test checkKotlinAbi
             os: macos-latest
           - target: jvmTest
             os: ubuntu-latest

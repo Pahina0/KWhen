@@ -2,34 +2,72 @@ package ap.panini.kwhen.configs
 
 import ap.panini.kwhen.common.Controller
 import ap.panini.kwhen.en.ENController
-import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
-import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
 /**
- * En config is a configuration file for english parsing
+ * Settings for parsing English text.
  *
- * @property evening what time evening is
- * @property morning what time morning is
- * @property afternoon what time afternoon is
- * @property night what time night is
- * @property use24 if 24 hour time should be used or not
- * @property useEuropeanDate if European date ordering (DD/MM/YYYY) should be used for numeric dates
- * @constructor Create empty En config
+ * @property morning the hour (0-23) that "morning" refers to
+ * @property afternoon the hour (0-23) that "afternoon" refers to
+ * @property evening the hour (0-23) that "evening" refers to
+ * @property night the hour (0-23) that "night" refers to
+ * @property use24 if true, bare hours are read as 24-hour clock times; if false, ambiguous hours
+ * such as "at 3" roll forward to the next matching 12-hour time
+ * @property useEuropeanDate if true, numeric dates are read as DD/MM/YYYY instead of MM/DD/YYYY
  */
-data class ENConfig @OptIn(ExperimentalTime::class) constructor(
-    val evening: Int = 18,
-    val morning: Int = 9,
-    val afternoon: Int = 15,
-    val night: Int = 20,
-    val use24: Boolean = false,
-    val useEuropeanDate: Boolean = false,
-    override val timeZone: TimeZone = TimeZoneContext.System.currentTimeZone(),
-    override val relativeTo: Long = Clock.System.now().toEpochMilliseconds(),
-) : Config() {
-    override fun instance(): Controller {
-        return ENController(this)
-    }
-}
+public class ENConfig private constructor(
+    public val morning: Int,
+    public val afternoon: Int,
+    public val evening: Int,
+    public val night: Int,
+    public val use24: Boolean,
+    public val useEuropeanDate: Boolean,
+    timeZone: TimeZone,
+    reference: Instant?,
+) : Config(timeZone, reference) {
 
+    /**
+     * @param timeZone defaults to the system time zone at the time the config is created
+     */
+    public constructor(
+        morning: Int = 9,
+        afternoon: Int = 15,
+        evening: Int = 18,
+        night: Int = 20,
+        use24: Boolean = false,
+        useEuropeanDate: Boolean = false,
+        timeZone: TimeZone = TimeZoneContext.System.currentTimeZone(),
+    ) : this(morning, afternoon, evening, night, use24, useEuropeanDate, timeZone, null)
+
+    override fun instance(): Controller = ENController(this)
+
+    override fun withReference(now: Instant): ENConfig =
+        ENConfig(morning, afternoon, evening, night, use24, useEuropeanDate, timeZone, now)
+
+    override fun equals(other: Any?): Boolean =
+        this === other || (other is ENConfig &&
+            morning == other.morning &&
+            afternoon == other.afternoon &&
+            evening == other.evening &&
+            night == other.night &&
+            use24 == other.use24 &&
+            useEuropeanDate == other.useEuropeanDate &&
+            timeZone == other.timeZone)
+
+    override fun hashCode(): Int {
+        var result = morning
+        result = 31 * result + afternoon
+        result = 31 * result + evening
+        result = 31 * result + night
+        result = 31 * result + use24.hashCode()
+        result = 31 * result + useEuropeanDate.hashCode()
+        result = 31 * result + timeZone.hashCode()
+        return result
+    }
+
+    override fun toString(): String =
+        "ENConfig(morning=$morning, afternoon=$afternoon, evening=$evening, night=$night, " +
+            "use24=$use24, useEuropeanDate=$useEuropeanDate, timeZone=$timeZone)"
+}
