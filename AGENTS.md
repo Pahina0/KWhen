@@ -12,7 +12,7 @@ Welcome to **KWhen**. This document serves as the authoritative, in-depth archit
 * **Single Moment Parsing**: Specific dates, times, relative terms (e.g., `"today"`, `"yesterday"`, `"tomorrow"`, `"in the afternoon"`, `"at 4pm"`, `"midnight"`, `"3:15am"`).
 * **Ranges & Intervals**: Expressions with start and end boundaries (e.g., `"from 8am to 4pm"`, `"starting Monday until Friday"`, `"for 3 days"`).
 * **Recurring Expressions**: Periodic schedules and frequencies (e.g., `"every other Tuesday"`, `"daily"`, `"biweekly"`, `"every July 4th"`).
-* **Relative Calculations**: Flexible relative anchors with custom base timestamps and explicit timezones (`TimeZoneContext.System.get(...)`, `Clock.System.now()`).
+* **Relative Calculations**: Relative expressions resolve against the moment of each `parse` call (an injectable `kotlin.time.Clock`, or an explicit `now`), in an explicit time zone (`TimeZoneContext.System.get(...)`).
 * **Configurable Ambiguity Resolution**: Configurable hour thresholds for ambiguous timeframes (`morning`, `afternoon`, `evening`, `night`, 12-hour vs 24-hour mode).
 
 ### Platform Targets & Compatibility
@@ -81,7 +81,7 @@ flowchart TD
 * Drops orphaned numeric tokens that have no time units, tags, or recurrence markers (`points == 0` or empty tags).
 * Maps relative days of the week (`tagsDayOfWeek`) forward to the nearest corresponding date from reference time.
 * Normalizes recurring interval calculations (`TimeUnit.unPartial(...)`).
-* Assembles the immutable public [`Parsed`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/Parsed.kt) models and sorts them by text position.
+* Assembles `ParsedDraft`s and converts them to the immutable public [`Parsed`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/Parsed.kt) models and sorts them by text position.
 
 ---
 
@@ -91,18 +91,22 @@ flowchart TD
 
 | Class | Location | Description |
 |---|---|---|
-| [`TimeParser`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/TimeParser.kt) | `ap.panini.kwhen` | Main library entry point. Accepts a `Config` and provides `.parse(input: String): List<Parsed>`. |
-| [`Parsed`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/Parsed.kt) | `ap.panini.kwhen` | Final output item representing an extracted temporal phrase. Contains `text`, `range`, `startTime: List<LocalDateTime>`, `endTime: LocalDateTime?`, `tagsTimeStart`, `tagsTimeEnd`, `repeatTag`, `repeatOften`. |
-| [`Config`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/configs/Config.kt) | `ap.panini.kwhen.configs` | Base abstract configuration providing reference epoch (`relativeTo`), timezone (`timeZone`), and factory method for `Controller`. |
-| [`ENConfig`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/configs/ENConfig.kt) | `ap.panini.kwhen.configs` | English configuration class with customizable defaults: `morning = 9`, `afternoon = 15`, `evening = 18`, `night = 20`, `use24 = false`. |
-| [`TimeUnit`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/Tag.kt) | `ap.panini.kwhen` | Enum: `SECOND`, `MINUTE`, `HOUR`, `DAY`, `WEEK`, `MONTH`, `YEAR`. Implements fractional conversion (`partial`, `unPartial`). |
-| [`DayOfWeek`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/Tag.kt) | `ap.panini.kwhen` | Enum: `MONDAY` through `SUNDAY`. |
+| [`TimeParser`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/TimeParser.kt) | `ap.panini.kwhen` | Main entry point. `TimeParser(config, clock)`; `.parse(input, now = clock.now()): List<Parsed>`. Immutable and thread-safe. |
+| [`Parsed`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/Parsed.kt) | `ap.panini.kwhen` | One extracted expression: `text`, `range`, `occurrences`, `start`/`end` (first occurrence), `specifiedStart`, `specifiedEnd`, `recurrence`. |
+| [`Occurrence`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/Occurrence.kt) | `ap.panini.kwhen` | One concrete span: `start: LocalDateTime`, `end: LocalDateTime?`. Occurrences are sorted earliest first. |
+| [`Recurrence`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/Recurrence.kt) | `ap.panini.kwhen` | Repetition: `unit: TimeUnit`, `interval: Int`, `dateTimeUnit` for kotlinx-datetime arithmetic. |
+| [`Config`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/configs/Config.kt) | `ap.panini.kwhen.configs` | Sealed base config holding `timeZone`. Internally carries the per-call reference time (`withReference`) and creates the `Controller` (`instance()`). |
+| [`ENConfig`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/configs/ENConfig.kt) | `ap.panini.kwhen.configs` | English settings: `morning = 9`, `afternoon = 15`, `evening = 18`, `night = 20`, `use24 = false`, `useEuropeanDate = false`, `timeZone`. A plain class, not a data class. |
+| [`TimeUnit`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/Tag.kt) | `ap.panini.kwhen` | Enum: `SECOND`, `MINUTE`, `HOUR`, `DAY`, `WEEK`, `MONTH`, `YEAR`. Used for specified fields (`WEEK` = a weekday was named) and recurrence units. |
+
+Result and config classes have internal constructors (except `ENConfig`) and hand-written `equals`/`hashCode`/`toString`, so adding a field is not a binary break. Weekdays use `kotlinx.datetime.DayOfWeek`.
 
 ### Internal Components
 
 | Class | Location | Role |
 |---|---|---|
 | [`DateTime`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/DateTime.kt) | `ap.panini.kwhen` | Internal mutable representation with scoring, tag sets, and `.merge()` logic. Implements `Comparable<DateTime>`. |
+| [`ParsedDraft`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/common/ParsedDraft.kt) | `ap.panini.kwhen.common` | The finalizer's output (one shared end time); `toParsed()` builds the public `Parsed`, giving each start its own end. |
 | [`Controller`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/common/Controller.kt) | `ap.panini.kwhen.common` | Abstract pipeline driver holding `parsers` and `mergers`. |
 | [`ENController`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/en/ENController.kt) | `ap.panini.kwhen.en` | English controller registering all English parsers and mergers in prioritized order. |
 | [`ParserByWord`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/common/parsers/ParserByWord.kt) | `ap.panini.kwhen.common.parsers` | Base parser adding regex word boundaries `\b(?:...)\b`. |
@@ -125,11 +129,14 @@ kwhen/
 │   └── wrapper/                   # Gradle 9.9.4 wrapper binaries
 ├── kwhen/                         # Core library module
 │   ├── build.gradle.kts           # Multiplatform targets, dependencies, dokka, publishing
+│   ├── api/                       # Checked-in public ABI dumps (updateKotlinAbi / checkKotlinAbi)
 │   └── src/
 │       ├── commonMain/kotlin/ap/panini/kwhen/
 │       │   ├── TimeParser.kt      # Main public API
-│       │   ├── Parsed.kt          # Public result data model
-│       │   ├── Tag.kt             # TimeUnit, DayOfWeek, Partials
+│       │   ├── Parsed.kt          # Public result model
+│       │   ├── Occurrence.kt      # Public: one start/end span
+│       │   ├── Recurrence.kt      # Public: unit + interval
+│       │   ├── Tag.kt             # TimeUnit (public), Partials (internal)
 │       │   ├── DateTime.kt        # Internal working model & merge arithmetic
 │       │   ├── configs/
 │       │   │   ├── Config.kt      # Base configuration abstraction
@@ -221,7 +228,7 @@ KWhen is explicitly structured for internationalization:
 
 ### 2. Timezone & Reference Anchors
 * Never call `Clock.System.now()` directly inside parser or merger logic.
-* Always access reference time via `config.now()` or `config.nowZeroed()`. This ensures tests with deterministic reference timestamps (`relativeTo`) and explicit timezones pass consistently across machines and CI runs.
+* Always access reference time via `config.now()` or `config.nowZeroed()`. `TimeParser.parse` sets it once per call with `config.withReference(now)`, so every parser and merger in one parse sees the same moment, and tests can pin it with a fixed `Clock`.
 
 ### 3. AM / PM & Hour Disambiguation Logic
 * KWhen uses context to determine if a bare hour (e.g., `"at 5"`) refers to morning or evening:
@@ -230,8 +237,10 @@ KWhen is explicitly structured for internationalization:
 * When modifying hour resolution, preserve these rollover heuristics unless explicitly addressing an hour-wrap bug.
 
 ### 4. Visibility Modifiers
-* Internal types must stay internal: `DateTime`, `Controller`, `Parser`, `Merger`, `ENController`, and all parser/merger subclasses are `internal`.
-* Only `TimeParser`, `Parsed`, `TimeUnit`, `DayOfWeek`, and configuration classes (`Config`, `ENConfig`) should be public.
+* Internal types must stay internal: `DateTime`, `ParsedDraft`, `Controller`, `Parser`, `Merger`, `ENController`, and all parser/merger subclasses are `internal`.
+* Only `TimeParser`, `Parsed`, `Occurrence`, `Recurrence`, `TimeUnit`, `Config` and `ENConfig` are public.
+* The module uses `explicitApi()`, so every public declaration needs an explicit `public`.
+* ABI validation is on. After an intentional API change, run `./gradlew updateKotlinAbi` and commit `kwhen/api/`. CI runs `checkKotlinAbi`.
 
 ### 5. Non-Destructive Merging
 * When merging tokens, never discard `tagsTimeStart` or `tagsTimeEnd` unintentionally. Tags tell the finalizer which temporal fields were explicitly matched by the user vs which were defaulted to reference values.
@@ -245,12 +254,13 @@ KWhen is explicitly structured for internationalization:
   * `timeParser.parse(text)`: tests the parsing stage (filters out unmerged general numbers).
   * `timeParser.parseAndMerge(text)`: tests parsing + merging.
   * `TimeParser().parse(text)`: tests the end-to-end pipeline through finalization.
+  * For deterministic results, pin the reference time: `TimeParser(ENConfig(timeZone = TimeZone.UTC), clock = fixedClock(epochMillis))` (helper in `TimeParserTest.kt`), or pass `now =` to `parse`.
 * When adding a feature or fixing a bug, **always add test cases to `ENTests.kt`** verifying:
   1. Extracted substring (`parsed[0].text`).
   2. Character range (`parsed[0].range`).
-  3. Date and time fields (`startTime`, `endTime`).
-  4. Tags (`tagsTimeStart`, `tagsTimeEnd`).
-  5. Recurrence if applicable (`repeatTag`, `repeatOften`).
+  3. Date and time fields (`start`, `end`, or `occurrences` when there are several).
+  4. Specified fields (`specifiedStart`, `specifiedEnd`).
+  5. Recurrence if applicable (`recurrence?.unit`, `recurrence?.interval`).
 * Always verify that existing tests do not regress:
   ```bash
   ./gradlew jvmTest

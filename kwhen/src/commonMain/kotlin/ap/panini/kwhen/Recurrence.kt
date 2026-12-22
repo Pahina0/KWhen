@@ -16,8 +16,8 @@ public class Recurrence internal constructor(
     public val interval: Int,
 ) {
     /**
-     * The step between repetitions as a kotlinx-datetime unit, for date arithmetic:
-     * `occurrence.start.date.plus(1, recurrence.dateTimeUnit)` gives the next date.
+     * The step between repetitions as a kotlinx-datetime unit, for date arithmetic, e.g.
+     * `instant.plus(1, recurrence.dateTimeUnit, timeZone)` gives the moment of the next repetition.
      */
     public val dateTimeUnit: DateTimeUnit
         get() = when (unit) {
