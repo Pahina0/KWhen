@@ -218,4 +218,17 @@ class PreferFutureTest {
         current.assertSingle("7am every 31st") { start(at(2025, 7, 31, 7)); recurrence(MONTH) }
         parser.assertSingle("7am every 31st") { start(at(2025, 7, 31, 7)); recurrence(MONTH) }
     }
+
+    @Test
+    fun aSharedEndReachesAStartThatMovedAYear() {
+        // used to give up after eight months, ending on 25 June 2025, a year before the start
+        parser.assertSingle("june 5 and june 20 until the 25th") {
+            text("june 5 and june 20 until the 25th"); range(0..32)
+            occurrences(
+                at(2025, 6, 20) to at(2025, 6, 25),
+                at(2026, 6, 5) to at(2026, 6, 25),
+            )
+            specifiedStart(MONTH, DAY); specifiedEnd(DAY); noRecurrence()
+        }
+    }
 }

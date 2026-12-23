@@ -24,6 +24,8 @@ breaking changes; a patch bump (0.x.y) never does.
 
 - A time before a recurring day that the current month lacks keeps the day: "7am every 31st" said in June starts on
   31 July, not 1 July.
+- An end many months before its start moves all the way to it: "december 20 until the 5th" said in January ends on
+  5 January of the next year, not eleven months before it starts.
 
 ## [0.2.0] - 2026-12-23
 

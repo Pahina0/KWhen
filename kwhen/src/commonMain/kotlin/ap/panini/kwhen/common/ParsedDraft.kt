@@ -192,14 +192,18 @@ internal fun ParsedDraft.withEndAfterStart(referenceDate: LocalDate): ParsedDraf
 internal fun rollEndForward(end: LocalDateTime, start: LocalDateTime, endFields: Set<TimeUnit>, referenceDate: LocalDate): LocalDateTime {
     if (end >= start || TimeUnit.YEAR in endFields) return end
 
-    fun firstNotBefore(step: (Int) -> LocalDateTime): LocalDateTime =
-        (1..LIMIT).asSequence().map(step).firstOrNull { it >= start } ?: end
+    fun firstNotBefore(from: Int = 1, step: (Int) -> LocalDateTime): LocalDateTime =
+        (from..from + LIMIT).asSequence().map(step).firstOrNull { it >= start } ?: end
+
+    // no earlier step can reach the start, however far away it is
+    val years = start.year - end.year
+    val months = years * 12 + start.month.ordinal - end.month.ordinal
 
     return when {
         TimeUnit.WEEK in endFields ->
             end.copy(date = resolveDayOfWeek(start.copy(date = start.date.plus(1, DateTimeUnit.DAY)), end.dayOfWeek).date)
-        TimeUnit.MONTH in endFields -> firstNotBefore { n -> end.copy(date = end.date.plus(n, DateTimeUnit.YEAR)) }
-        TimeUnit.DAY in endFields -> firstNotBefore { n -> end.copy(date = end.date.plus(n, DateTimeUnit.MONTH)) }
+        TimeUnit.MONTH in endFields -> firstNotBefore(years) { n -> end.copy(date = end.date.plus(n, DateTimeUnit.YEAR)) }
+        TimeUnit.DAY in endFields -> firstNotBefore(months) { n -> end.copy(date = end.date.plus(n, DateTimeUnit.MONTH)) }
         else -> {
             val days = if (end.date >= referenceDate) referenceDate.daysUntil(start.date) else end.date.daysUntil(start.date)
             val shifted = end.copy(date = end.date.plus(maxOf(days, 0), DateTimeUnit.DAY))

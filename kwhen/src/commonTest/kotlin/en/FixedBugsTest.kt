@@ -173,4 +173,14 @@ class FixedBugsTest {
         }
         parsed.expectAt(1, "at noon") { text("at noon"); start(LocalDateTime(2025, 6, 11, 12, 0)) }
     }
+
+    @Test
+    fun anEndReachesAStartManyMonthsAhead() {
+        // "the 5th" used to give up after eight months and stay on 5 January 2025, before the start
+        parserAt(LocalDateTime(2025, 1, 30, 12, 0)).assertSingle("away december 20 until the 5th") {
+            text("december 20 until the 5th"); range(5..29)
+            start(LocalDateTime(2025, 12, 20, 12, 0)); end(LocalDateTime(2026, 1, 5, 12, 0))
+            specifiedStart(MONTH, DAY); specifiedEnd(DAY); noRecurrence()
+        }
+    }
 }
