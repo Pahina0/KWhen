@@ -58,16 +58,17 @@ internal class ENBasicTime(override val config: ENConfig) : ParserByWord(config)
 
             "midnight", "midnite" -> date = date.run {
                 copy(
-                    startTime = startTime.copy(hour = 24),
-                    tagsTimeStart = tagsTimeStart + TimeUnit.HOUR
+                    // exact times, unlike "morning": the minute is part of what was said
+                    startTime = startTime.copy(hour = 24, minute = 0),
+                    tagsTimeStart = tagsTimeStart + TimeUnit.HOUR + TimeUnit.MINUTE
                 )
             }
 
 
             "midday", "noon" -> date = date.run {
                 copy(
-                    startTime = startTime.copy(hour = 12),
-                    tagsTimeStart = tagsTimeStart + TimeUnit.HOUR
+                    startTime = startTime.copy(hour = 12, minute = 0),
+                    tagsTimeStart = tagsTimeStart + TimeUnit.HOUR + TimeUnit.MINUTE
                 )
             }
 

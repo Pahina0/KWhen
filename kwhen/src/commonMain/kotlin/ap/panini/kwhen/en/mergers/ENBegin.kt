@@ -5,10 +5,9 @@ import ap.panini.kwhen.TimeUnit
 import ap.panini.kwhen.common.mergers.MergerWhitespaceTrimmed
 import ap.panini.kwhen.configs.ENConfig
 import ap.panini.kwhen.util.copy
+import ap.panini.kwhen.util.calendarFieldsMoved
 import ap.panini.kwhen.util.getDateTimeWithGeneral
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.number
-import kotlinx.datetime.plus
+import ap.panini.kwhen.util.nextClockReading
 
 /**
  * En begin finds words that come before times that can be merged with times
@@ -94,64 +93,25 @@ internal class ENBegin(override val config: ENConfig) : MergerWhitespaceTrimmed(
             }
 
             if (left.generalTimeTag == TimeUnit.HOUR || left.generalTimeTag == null) {
-                var additionalDays = 0
+                val hour = left.generalNumber.toInt()
+                if (hour.toDouble() != left.generalNumber || hour !in 0..24) return null
+                val now = config.nowZeroed()
 
-                val currentHour =
-                    config.now().hour
-                val hour = if (config.use24) {
-                    left.generalNumber
+                // 24-hour mode takes the hour as written, today; otherwise "at 3" is the next 3 o'clock, on a
+                // 12-hour dial, and hours that only exist on a 24-hour clock ("at 0", "at 13") come round daily
+                val start = if (config.use24) {
+                    now.copy(hour = hour, minute = 0)
                 } else {
-                    if (currentHour < left.generalNumber) {
-                        left.generalNumber
-                    } else if (currentHour < left.generalNumber + 12) {
-                        additionalDays = ((left.generalNumber + 12) / 24).toInt()
-                        (left.generalNumber + 12) % 24
-                    } else {
-                        additionalDays = 1
-                        left.generalNumber
-                    }
+                    nextClockReading(now, hour, 0, dial = hour in 1..12)
                 }
 
-                val tempDate = left.copy(
-                    startTime = getDateTimeWithGeneral(
-                        hour,
-                        TimeUnit.HOUR,
-                        null,
-                        config
-                    ).copy(
-                        minute = 0
-                    ),
-                    tagsTimeStart = left.tagsTimeStart + TimeUnit.HOUR + TimeUnit.MINUTE,
+                return left.copy(
+                    startTime = start,
+                    tagsTimeStart = left.tagsTimeStart + TimeUnit.HOUR + TimeUnit.MINUTE +
+                        if (config.use24) emptySet() else calendarFieldsMoved(now, start),
                     generalTimeTag = null,
                     generalNumber = null,
                 )
-
-                // calculates the next day since things like at 4, when its already 5, you would want to go next day
-                return if (additionalDays > 0) {
-                    val newTime = tempDate.startTime.copy(
-                        date = tempDate.startTime.date.plus(additionalDays, DateTimeUnit.DAY)
-                    )
-
-                    val newTags = tempDate.tagsTimeStart.toMutableSet()
-                    newTags += TimeUnit.DAY
-
-                    if (tempDate.startTime.month.number != newTime.month.number) {
-                        newTags += TimeUnit.MONTH
-                    }
-
-                    if (tempDate.startTime.year != newTime.year) {
-                        newTags += TimeUnit.YEAR
-                    }
-
-
-                    tempDate.copy(
-                        startTime = newTime,
-                        tagsTimeStart = newTags
-                    )
-                } else {
-                    tempDate
-                }
-
             }
 
             return left.copy(

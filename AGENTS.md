@@ -155,9 +155,12 @@ kwhen/
 │       │   └── util/
 │       │       └── Util.kt        # LocalDateTime copy/merge/general math utilities
 │       └── commonTest/kotlin/
-│           ├── ENTests.kt         # Comprehensive regression suite (1600+ lines of test cases)
-│           ├── TimeParserTest.kt  # Test harness utilities for parse and parseAndMerge
-│           └── RelativeTimesAndTimeZoneTest.kt # Fixed reference time & timezone tests
+│           ├── support/           # Shared helpers: fixed anchors, en(), parserAt(), Stages, assertion DSL,
+│           │                      #   invariant checker, FailureCollector, input generators
+│           ├── en/                # Feature tests by area (BasicDate, ClockTime, CalendarDate, Range, ...),
+│           │                      #   FixedBugsTest (one test per fixed bug), ReferenceMomentTest
+│           ├── property/          # Generative suites: oracle sweeps, round trips, metamorphic, fuzz, stages
+│           └── RegexBoundedLookbehindTest.kt
 ├── build.gradle.kts               # Root Gradle project configuration
 ├── settings.gradle.kts            # Project include & repo settings
 └── gradle.properties              # Memory, caching, Dokka, and Android properties
@@ -249,19 +252,32 @@ KWhen is explicitly structured for internationalization:
 
 ## 8. Testing Conventions
 
-* **Primary Test Suite**: [`kwhen/src/commonTest/kotlin/ENTests.kt`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonTest/kotlin/ENTests.kt).
-* **Test Harness**: [`TimeParserTest`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonTest/kotlin/TimeParserTest.kt) allows testing intermediate stages:
-  * `timeParser.parse(text)`: tests the parsing stage (filters out unmerged general numbers).
-  * `timeParser.parseAndMerge(text)`: tests parsing + merging.
-  * `TimeParser().parse(text)`: tests the end-to-end pipeline through finalization.
-  * For deterministic results, pin the reference time: `TimeParser(ENConfig(timeZone = TimeZone.UTC), clock = fixedClock(epochMillis))` (helper in `TimeParserTest.kt`), or pass `now =` to `parse`.
-* When adding a feature or fixing a bug, **always add test cases to `ENTests.kt`** verifying:
-  1. Extracted substring (`parsed[0].text`).
-  2. Character range (`parsed[0].range`).
-  3. Date and time fields (`start`, `end`, or `occurrences` when there are several).
-  4. Specified fields (`specifiedStart`, `specifiedEnd`).
-  5. Recurrence if applicable (`recurrence?.unit`, `recurrence?.interval`).
-* Always verify that existing tests do not regress:
+* **Everything is pinned.** No test uses the wall clock or the machine's time zone. Build parsers with
+  `parserAt(anchor, en(...))` and stage harnesses with `Stages(en(...), now)` from `support/`; `en()` defaults
+  to UTC. Feature tests extend `ENTestBase` (anchor: Wednesday 11 June 2025, 08:00 UTC).
+* **Feature tests** live in `en/`, one file per area. Write new cases with the DSL in `support/ParsedAssertions.kt`:
+  ```kotlin
+  parser.assertSingle("busy from 1 to 11") {
+      text("from 1 to 11"); range(5..16)
+      start(LocalDateTime(2025, 6, 11, 13, 0)); end(LocalDateTime(2025, 6, 11, 23, 0))
+      specifiedStart(HOUR, MINUTE); specifiedEnd(HOUR, MINUTE); noRecurrence()
+  }
+  ```
+  Also `assertNone`, `assertTexts` and `expectAt`. `Stages.parse` / `parseAndMerge` test the inner stages.
+* **Property suites** live in `property/`:
+  * `OracleCalendarSweepTest`, `OracleClockSweepTest` and `OracleRelativeOffsetTest` compare against values
+    worked out independently with kotlinx-datetime, over every month/day, hour/minute and offset.
+  * `RoundTripTest` turns random dates into text and parses them back.
+  * `MetamorphicTest` checks relations such as embedding, synonyms, shifting the anchor, fixed-offset zones and
+    concatenation.
+  * `FuzzTest` runs every input through `invariantViolations` (ranges, ordering, no contained or duplicate
+    results, no end before its start) and has performance guards.
+  * `PipelineStageTest` checks each stage.
+  Use `collectFailures { case(label) { check(...) } }` so one run reports every failing case. Keep seeds fixed
+  and iteration counts modest, since native targets run these too.
+* When fixing a bug, **add a test to `en/FixedBugsTest.kt`** (or the matching feature file) that checks text,
+  range, start/end or occurrences, `specifiedStart`/`specifiedEnd`, and recurrence. Then add a CHANGELOG entry.
+* Always check that nothing regressed:
   ```bash
   ./gradlew jvmTest
   ```

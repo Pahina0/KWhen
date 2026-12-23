@@ -1,3 +1,8 @@
+package ap.panini.kwhen.property
+
+import ap.panini.kwhen.testing.FailureCollector
+import ap.panini.kwhen.testing.fixedClock
+import ap.panini.kwhen.testing.invariantViolations
 import ap.panini.kwhen.TimeParser
 import ap.panini.kwhen.TimeUnit
 import ap.panini.kwhen.configs.ENConfig
@@ -16,7 +21,7 @@ import kotlin.test.assertTrue
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class)
-class GrammarMassTest {
+class GrammarTest {
 
     // Fixed anchor: Wednesday, June 11, 2025 08:00:00 UTC
     private val zone = TimeZone.UTC
@@ -79,15 +84,15 @@ class GrammarMassTest {
         TimeSpec("in the afternoon", 15, 0, setOf(TimeUnit.HOUR)),
         TimeSpec("in the evening", 18, 0, setOf(TimeUnit.HOUR)),
         TimeSpec("at night", 20, 0, setOf(TimeUnit.HOUR)),
-        TimeSpec("at noon", 12, 0, setOf(TimeUnit.HOUR)),
-        TimeSpec("at midday", 12, 0, setOf(TimeUnit.HOUR)),
+        TimeSpec("at noon", 12, 0, setOf(TimeUnit.HOUR, TimeUnit.MINUTE)),
+        TimeSpec("at midday", 12, 0, setOf(TimeUnit.HOUR, TimeUnit.MINUTE)),
         TimeSpec("at 10", 10, 0, setOf(TimeUnit.HOUR, TimeUnit.MINUTE)),
         TimeSpec("at 4", 16, 0, setOf(TimeUnit.HOUR, TimeUnit.MINUTE)) // anchor is 08:00, so 4 -> 16:00
     )
 
     @Test
     fun testMassDateAndTimeCombinations() {
-        val failures = mutableListOf<String>()
+        val failures = FailureCollector()
         var totalCases = 0
 
         for (date in dateSpecs) {
@@ -140,16 +145,12 @@ class GrammarMassTest {
             }
         }
 
-        assertTrue(
-            failures.isEmpty(),
-            "Failed ${failures.size} / $totalCases Date×Time grammar combinations:\n" +
-                failures.take(30).joinToString("\n")
-        )
+        failures.assertNone("Date×Time grammar combinations", total = totalCases)
     }
 
     @Test
     fun testMassRelativeOffsetsAndPartials() {
-        val failures = mutableListOf<String>()
+        val failures = FailureCollector()
         var totalCases = 0
         val parser = TimeParser(ENConfig(timeZone = zone), clock = fixedClock(anchorMillis))
 
@@ -260,16 +261,12 @@ class GrammarMassTest {
             }
         }
 
-        assertTrue(
-            failures.isEmpty(),
-            "Failed ${failures.size} / $totalCases Relative Offset grammar combinations:\n" +
-                failures.take(30).joinToString("\n")
-        )
+        failures.assertNone("Relative Offset grammar combinations", total = totalCases)
     }
 
     @Test
     fun testMassRangesAndRecurrence() {
-        val failures = mutableListOf<String>()
+        val failures = FailureCollector()
         var totalCases = 0
         val parser = TimeParser(ENConfig(use24 = true, timeZone = zone), clock = fixedClock(anchorMillis))
 
@@ -323,16 +320,12 @@ class GrammarMassTest {
             }
         }
 
-        assertTrue(
-            failures.isEmpty(),
-            "Failed ${failures.size} / $totalCases Range×Recurrence combinations:\n" +
-                failures.take(30).joinToString("\n")
-        )
+        failures.assertNone("Range×Recurrence combinations", total = totalCases)
     }
 
     @Test
     fun testMassMultiExpressionSentences() {
-        val failures = mutableListOf<String>()
+        val failures = FailureCollector()
         var totalCases = 0
         val parser = TimeParser(ENConfig(use24 = true, timeZone = zone), clock = fixedClock(anchorMillis))
 
@@ -387,16 +380,12 @@ class GrammarMassTest {
             }
         }
 
-        assertTrue(
-            failures.isEmpty(),
-            "Failed ${failures.size} / $totalCases Multi-Expression combinations:\n" +
-                failures.take(30).joinToString("\n")
-        )
+        failures.assertNone("Multi-Expression combinations", total = totalCases)
     }
 
     @Test
     fun testMassDistractorNumbersAndArticlesSurroundingExpressions() {
-        val failures = mutableListOf<String>()
+        val failures = FailureCollector()
         var totalCases = 0
         val parser = TimeParser(ENConfig(use24 = true, timeZone = zone), clock = fixedClock(anchorMillis))
 
@@ -468,16 +457,12 @@ class GrammarMassTest {
             }
         }
 
-        assertTrue(
-            failures.isEmpty(),
-            "Failed ${failures.size} / $totalCases Distractor Number & Article cases:\n" +
-                failures.take(30).joinToString("\n")
-        )
+        failures.assertNone("Distractor Number & Article cases", total = totalCases)
     }
 
     @Test
     fun testMassNaturalDurationRanges() {
-        val failures = mutableListOf<String>()
+        val failures = FailureCollector()
         var totalCases = 0
         val parser = TimeParser(ENConfig(timeZone = zone), clock = fixedClock(anchorMillis))
 
@@ -528,16 +513,12 @@ class GrammarMassTest {
             }
         }
 
-        assertTrue(
-            failures.isEmpty(),
-            "Failed ${failures.size} / $totalCases Natural Duration Range cases:\n" +
-                failures.take(30).joinToString("\n")
-        )
+        failures.assertNone("Natural Duration Range cases", total = totalCases)
     }
 
     @Test
     fun testMassWeekdayRanges() {
-        val failures = mutableListOf<String>()
+        val failures = FailureCollector()
         var totalCases = 0
         val parser = TimeParser(ENConfig(timeZone = zone), clock = fixedClock(anchorMillis))
 
@@ -579,16 +560,12 @@ class GrammarMassTest {
             }
         }
 
-        assertTrue(
-            failures.isEmpty(),
-            "Failed ${failures.size} / $totalCases Weekday Range cases:\n" +
-                failures.take(30).joinToString("\n")
-        )
+        failures.assertNone("Weekday Range cases", total = totalCases)
     }
 
     @Test
     fun testMassSpecificAndVagueTimeOfDayDisambiguation() {
-        val failures = mutableListOf<String>()
+        val failures = FailureCollector()
         var totalCases = 0
         val parser = TimeParser(ENConfig(timeZone = zone), clock = fixedClock(anchorMillis))
 
@@ -638,10 +615,6 @@ class GrammarMassTest {
             }
         }
 
-        assertTrue(
-            failures.isEmpty(),
-            "Failed ${failures.size} / $totalCases Specific+Vague Time of Day cases:\n" +
-                failures.take(30).joinToString("\n")
-        )
+        failures.assertNone("Specific+Vague Time of Day cases", total = totalCases)
     }
 }

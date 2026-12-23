@@ -1,6 +1,7 @@
 package ap.panini.kwhen
 
 import ap.panini.kwhen.common.toParsed
+import ap.panini.kwhen.common.withoutSubReadings
 import ap.panini.kwhen.configs.Config
 import ap.panini.kwhen.configs.ENConfig
 import kotlin.jvm.JvmOverloads
@@ -37,5 +38,6 @@ public class TimeParser @JvmOverloads constructor(
         return controller
             .finalize(merged)
             .map { it.toParsed(input) }
+            .withoutSubReadings()
     }
 }

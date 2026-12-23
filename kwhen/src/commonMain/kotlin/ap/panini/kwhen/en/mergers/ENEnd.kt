@@ -6,6 +6,7 @@ import ap.panini.kwhen.common.mergers.MergerWhitespaceTrimmed
 import ap.panini.kwhen.configs.ENConfig
 import ap.panini.kwhen.util.copy
 import ap.panini.kwhen.util.getDateTimeWithGeneral
+import ap.panini.kwhen.util.nextClockReading
 
 /**
  * En End finds words that usually indicate the end time of a phrase
@@ -34,7 +35,7 @@ internal class ENEnd(override val config: ENConfig) : MergerWhitespaceTrimmed(co
         if (left.generalNumber == null) {
             val resolvedEnd = if (left.tagsDayOfWeek.isNotEmpty()) {
                 val dow = left.tagsDayOfWeek.first()
-                ap.panini.kwhen.util.resolveDayOfWeek(right?.startTime ?: left.startTime, dow)
+                ap.panini.kwhen.util.resolveDayOfWeek(left.startTime, dow) // not the next token's time: it may be another sentence
             } else {
                 left.startTime
             }
@@ -72,33 +73,22 @@ internal class ENEnd(override val config: ENConfig) : MergerWhitespaceTrimmed(co
         }
 
         if (left.generalTimeTag == TimeUnit.HOUR || left.generalTimeTag == null) {
-            if (left.generalTimeTag == null && left.generalNumber !in 0.0..24.0) return null
-            val currentHour =
-                config.now().hour
-            val hour = if (config.use24) {
-                left.generalNumber
-            } else {
-                if (currentHour < left.generalNumber) {
-                    left.generalNumber
-                } else if (currentHour < left.generalNumber + 12) {
-                    (left.generalNumber + 12) % 24
-                } else {
-                    left.generalNumber
-                }
-            }
+            val hour = left.generalNumber.toInt()
+            if (hour.toDouble() != left.generalNumber || hour !in 0..24) return null
+            val now = config.nowZeroed()
+            val onDial = !config.use24 && hour in 1..12
 
+            // as for a start: verbatim in 24-hour mode, else the next such reading; a start merged in later moves
+            // a dial reading to the first one after the start
+            val end = if (config.use24) now.copy(hour = hour, minute = 0) else nextClockReading(now, hour, 0, onDial)
 
             return left.copy(
-                endTime = getDateTimeWithGeneral(
-                    hour,
-                    TimeUnit.HOUR,
-                    null,
-                    config
-                ).copy(minute = 0),
+                endTime = end,
                 tagsTimeStart = setOf(),
                 tagsTimeEnd = left.tagsTimeEnd + TimeUnit.HOUR + TimeUnit.MINUTE,
                 generalTimeTag = null,
                 generalNumber = null,
+                endOnDial = onDial,
             )
         }
 
