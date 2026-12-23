@@ -3,6 +3,7 @@ package ap.panini.kwhen.configs
 import ap.panini.kwhen.DateTime
 import ap.panini.kwhen.TimeUnit
 import ap.panini.kwhen.common.Controller
+import ap.panini.kwhen.common.PatternCache
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -22,6 +23,9 @@ public sealed class Config(
     public val timeZone: TimeZone,
     internal val reference: Instant?,
 ) {
+    /** Shared with every copy made by [withReference], so patterns are compiled once per config, not per parse. */
+    internal abstract val patterns: PatternCache
+
     internal abstract fun instance(): Controller
 
     /** A copy of this config that resolves relative expressions against [now]. */

@@ -2,12 +2,14 @@ package ap.panini.kwhen.en.parsers
 
 import ap.panini.kwhen.DateTime
 import ap.panini.kwhen.TimeUnit
+import ap.panini.kwhen.common.NotARealDate
 import ap.panini.kwhen.common.parsers.ParserByWord
 import ap.panini.kwhen.configs.ENConfig
 import ap.panini.kwhen.en.months
 import ap.panini.kwhen.en.ordinal
 import ap.panini.kwhen.util.between31
 import ap.panini.kwhen.util.copy
+import ap.panini.kwhen.util.daysInMonth
 import ap.panini.kwhen.util.matchAny
 
 /**
@@ -38,7 +40,7 @@ internal class ENMonthDayYear(override val config: ENConfig) : ParserByWord(conf
                             ")" +
                         ")?" +
                         "(?:(?:,|,?\\s+|-|of|/)" +
-                            "(\\d{2,4})" + // year
+                            "(\\d{2,4})(?!\\d|\\s*(?::|[ap]\\.?m\\b))" + // year, not the hour of "10:13 am"
                         ")?" +
                     ")|(?:" +
                         "($between31)" +
@@ -94,6 +96,7 @@ internal class ENMonthDayYear(override val config: ENConfig) : ParserByWord(conf
                 val dayNum = ordinal[day]
                     ?: day.replace("th|st|rd|nd".toRegex(), "").toIntOrNull()
                     ?: return null
+                if (dayNum > daysInMonth(date.startTime.year, monthNum)) throw NotARealDate() // "june 31st", "feb 29 2025"
                 date.run {
                     copy(
                         startTime = startTime.copy(
@@ -112,6 +115,7 @@ internal class ENMonthDayYear(override val config: ENConfig) : ParserByWord(conf
             val dayNum = if (config.useEuropeanDate) firstNum else secondNum
 
             if (monthNum !in 1..12 || dayNum !in 1..31) return null
+            if (dayNum > daysInMonth(date.startTime.year, monthNum)) throw NotARealDate() // "02/30", "4/31/2025"
 
             date = date.run {
                 copy(

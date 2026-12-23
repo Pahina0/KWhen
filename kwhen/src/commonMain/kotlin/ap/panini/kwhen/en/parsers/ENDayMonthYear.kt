@@ -2,12 +2,14 @@ package ap.panini.kwhen.en.parsers
 
 import ap.panini.kwhen.DateTime
 import ap.panini.kwhen.TimeUnit
+import ap.panini.kwhen.common.NotARealDate
 import ap.panini.kwhen.common.parsers.ParserByWord
 import ap.panini.kwhen.configs.ENConfig
 import ap.panini.kwhen.en.months
 import ap.panini.kwhen.en.ordinal
 import ap.panini.kwhen.util.between31
 import ap.panini.kwhen.util.copy
+import ap.panini.kwhen.util.daysInMonth
 import ap.panini.kwhen.util.matchAny
 
 /**
@@ -30,7 +32,7 @@ internal class ENDayMonthYear(override val config: ENConfig) : ParserByWord(conf
                     "(?:\\s+(?:of\\s+)?)" +
                     "(${months.keys.matchAny()})" + // months
                     "(?:(?:,|,?\\s+|of)" +
-                        "(\\d{2,4})" + // year
+                        "(\\d{2,4})(?!\\d|\\s*(?::|[ap]\\.?m\\b))" + // year, not the hour of "10:13 am"
                     ")?"
                 ).toRegex()
     // @formatter:on
@@ -60,13 +62,14 @@ internal class ENDayMonthYear(override val config: ENConfig) : ParserByWord(conf
             }
         }
 
-        val month = match.groupValues[2].lowercase()
-        val day = match.groupValues[1].lowercase()
+        val month = months[match.groupValues[2].lowercase()] ?: return null
+        val day = match.groupValues[1].lowercase().let { ordinal[it] ?: it.replace("th|st|rd|nd".toRegex(), "").toInt() }
+        if (day > daysInMonth(date.startTime.year, month)) throw NotARealDate() // "31 june", "29th of february 2025"
         date = date.run {
             copy(
                 startTime = startTime.copy(
-                    monthNumber = months[month] ?: return null,
-                    dayOfMonth = ordinal[day] ?: day.replace("th|st|rd|nd".toRegex(), "").toInt()
+                    monthNumber = month,
+                    dayOfMonth = day
                 ), tagsTimeStart = tagsTimeStart + TimeUnit.DAY + TimeUnit.MONTH
             )
         }

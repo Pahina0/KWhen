@@ -1,4 +1,7 @@
+package ap.panini.kwhen.en
+
 import ap.panini.kwhen.TimeParser
+import ap.panini.kwhen.testing.fixedClock
 import ap.panini.kwhen.configs.ENConfig
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -12,7 +15,8 @@ import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
-class RelativeTimesAndTimeZoneTest {
+/** The reference moment and the time zone: per-call resolution, explicit `now`, DST. */
+class ReferenceMomentTest {
 
     @OptIn(ExperimentalTime::class)
     @Test

@@ -28,6 +28,7 @@ internal abstract class Controller(open val config: Config) {
     internal fun parse(input: String): List<DateTime> {
         val inputLc = input.lowercaseLengthPreserving()
         val parsed = mutableListOf<DateTime>()
+        val claimed = mutableListOf<IntRange>()
 
         parsers.forEach {
             var index = 0
@@ -35,17 +36,26 @@ internal abstract class Controller(open val config: Config) {
             while (index < inputLc.length) {
                 val match = it.pattern.find(inputLc, index) ?: break
 
-                index = match.range.last + 1
                 val matchPared = try {
                     it.onMatch(match)
+                } catch (_: NotARealDate) {
+                    claimed += match.range
+                    null
                 } catch (_: Exception) {
+                    null
+                }
+                if (matchPared == null) {
+                    // a rejected match must not hide a shorter one starting inside it ("06 11" in "12/06 11:33 am")
+                    index = match.range.first + 1
                     continue
-                } ?: continue
+                }
+                index = match.range.last + 1
                 parsed += matchPared.copy(text = match.value, range = match.range)
             }
         }
 
-        return mergeRange(parsed.sorted())
+        val kept = parsed.filter { t -> claimed.none { t.range.first >= it.first && t.range.last <= it.last } }
+        return mergeRange(kept.sorted())
     }
 
     private fun mergeRange(parsed: List<DateTime>): List<DateTime> {
@@ -59,7 +69,13 @@ internal abstract class Controller(open val config: Config) {
         return ret
     }
 
-    internal fun merge(input: String, parsed: List<DateTime>): List<List<DateTime>> {
+    /** How many times one parse may split into alternative readings of overlapping tokens. */
+    private class SplitBudget(var remaining: Int)
+
+    internal fun merge(input: String, parsed: List<DateTime>): List<List<DateTime>> =
+        merge(input, parsed, SplitBudget(MAX_SPLITS))
+
+    private fun merge(input: String, parsed: List<DateTime>, budget: SplitBudget): List<List<DateTime>> {
         var processed = parsed.toMutableList()
 
         // tries to use every merger to merge 2 date times together
@@ -86,12 +102,13 @@ internal abstract class Controller(open val config: Config) {
                         continue
                     }
 
-                    val l = toProcess.toMutableList().apply { removeAt(i) }
+                    // two tokens overlap: read the text both ways, until the budget runs out; after that, keep the
+                    // earlier token, so a long run of overlaps costs linear time instead of doubling per overlap
                     val r = toProcess.toMutableList().apply { removeAt(i + 1) }
-                    return merge(input, r) + merge(
-                        input,
-                        l
-                    )
+                    if (budget.remaining <= 0) return merge(input, r, budget)
+                    budget.remaining--
+                    val l = toProcess.toMutableList().apply { removeAt(i) }
+                    return merge(input, r, budget) + merge(input, l, budget)
                 }
 
                 val prefix =
@@ -161,7 +178,8 @@ internal abstract class Controller(open val config: Config) {
         for (curTimes in times) {
             val ret = mutableListOf<ParsedDraft>()
 
-            for (date in curTimes.filter { it.points != 0 }) {
+            // "the 31st" in a 30-day month that no month word fixed up, and that doesn't recur, names no real date
+            for (date in curTimes.filter { it.points != 0 && !(it.dayNeedsMonth && it.repeatTag == null) }) {
                 // random numbers or unmerged general time words with no tags
                 if (date.tagsTimeStart.isEmpty() && date.tagsTimeEnd.isEmpty() && date.tagsDayOfWeek.isEmpty() && date.repeatTag == null && (date.generalTimeTag != null || date.generalNumber != null)) continue
 
@@ -236,9 +254,14 @@ internal abstract class Controller(open val config: Config) {
                         whole?.second)
                 }
             }
-            allRet += ret.toSet()
+            val referenceDate = config.now().date
+            allRet += ret.map { it.withEndAfterStart(referenceDate) }.toSet()
         }
         return allRet.reduce { l, r -> l union r }.sortedBy { it.range.first }
+    }
+
+    private companion object {
+        const val MAX_SPLITS = 6
     }
 
     /** End fields that pin an end to a particular date rather than just a time of day. */

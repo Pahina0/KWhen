@@ -4,6 +4,7 @@ import ap.panini.kwhen.configs.Config
 import ap.panini.kwhen.util.copy
 import ap.panini.kwhen.util.getDateTimeWithGeneral
 import ap.panini.kwhen.util.mergeTime
+import ap.panini.kwhen.util.nextClockReading
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.plus
@@ -30,7 +31,13 @@ internal data class DateTime(
     val generalTimeTag: TimeUnit?,
     val generalNumber: Double?,
 
-    val points: Int
+    val points: Int,
+
+    /** A day of the month ("the 31st") that the reference month lacks; it needs a month word to mean a date. */
+    val dayNeedsMonth: Boolean = false,
+
+    /** The end is a bare hour on a 12-hour dial ("to 5"): it is the first such reading after the start. */
+    val endOnDial: Boolean = false,
 ) : Comparable<DateTime> {
 
 
@@ -179,7 +186,19 @@ internal data class DateTime(
             }
         }
 
+        val onDial = endOnDial || other.endOnDial
+        if (onDial && finalEndTime != null && !pureMerge && TimeUnit.HOUR in mergedTagsTimeStart) {
+            finalEndTime = nextClockReading(mergedStartTime, finalEndTime.hour, finalEndTime.minute, dial = true)
+        }
+
+        // a day the reference month lacks is fine once a month word gives it a month that has it
+        val flagged = listOf(this, other).firstOrNull { it.dayNeedsMonth }
+        val needsMonth = flagged != null &&
+            (TimeUnit.MONTH !in mergedTagsTimeStart || mergedStartTime.day != flagged.startTime.day)
+
         return copy(
+            dayNeedsMonth = needsMonth,
+            endOnDial = onDial,
             startTime = mergedStartTime,
             endTime = finalEndTime,
             tagsDayOfWeek = tagsDayOfWeek + other.tagsDayOfWeek,

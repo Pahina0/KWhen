@@ -1,6 +1,13 @@
+package ap.panini.kwhen.property
+
+import ap.panini.kwhen.testing.FailureCollector
+import ap.panini.kwhen.testing.fixedClock
+import ap.panini.kwhen.testing.invariantViolations
 import ap.panini.kwhen.TimeParser
 import ap.panini.kwhen.configs.ENConfig
 import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.FixedOffsetTimeZone
+import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
@@ -13,13 +20,13 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class)
-class MetamorphicMassTest {
+class MetamorphicTest {
 
     private val utc = TimeZone.UTC
 
     @Test
     fun test24HourAnchorSweepIn12HourMode() {
-        val failures = mutableListOf<String>()
+        val failures = FailureCollector()
         var totalCases = 0
 
         // Sweep anchor across all 24 hours of the day (0..23)
@@ -31,7 +38,7 @@ class MetamorphicMassTest {
                     use24 = false,
                     timeZone = utc
                 )
-                val parser = TimeParser(config, clock = fixedClock(anchorInst.toEpochMilliseconds()))
+                val parser = TimeParser(config, clock = fixedClock(anchorInst))
 
                 // Test bare hours "at 1" .. "at 12" and colon times "1:15" .. "12:15"
                 for (targetHour in 1..12) {
@@ -57,16 +64,12 @@ class MetamorphicMassTest {
             }
         }
 
-        assertTrue(
-            failures.isEmpty(),
-            "Failed ${failures.size} / $totalCases 24-hour anchor sweep cases:\n" +
-                failures.take(30).joinToString("\n")
-        )
+        failures.assertNone("24-hour anchor sweep cases", total = totalCases)
     }
 
     @Test
     fun testCalendarBoundaryAndLeapYearSweep() {
-        val failures = mutableListOf<String>()
+        val failures = FailureCollector()
         var totalCases = 0
 
         val boundaryAnchors = listOf(
@@ -123,16 +126,12 @@ class MetamorphicMassTest {
             }
         }
 
-        assertTrue(
-            failures.isEmpty(),
-            "Failed ${failures.size} / $totalCases Calendar Boundary & Leap Year sweep cases:\n" +
-                failures.take(30).joinToString("\n")
-        )
+        failures.assertNone("Calendar Boundary & Leap Year sweep cases", total = totalCases)
     }
 
     @Test
     fun testDstTransitionSweepAcrossAllWeekdays() {
-        val failures = mutableListOf<String>()
+        val failures = FailureCollector()
         var totalCases = 0
         val zones = listOf(
             TimeZoneContext.System.get("America/New_York"),
@@ -184,16 +183,12 @@ class MetamorphicMassTest {
             }
         }
 
-        assertTrue(
-            failures.isEmpty(),
-            "Failed ${failures.size} / $totalCases DST Transition sweep cases:\n" +
-                failures.take(30).joinToString("\n")
-        )
+        failures.assertNone("DST Transition sweep cases", total = totalCases)
     }
 
     @Test
     fun testPaddingAndCasingMetamorphicInvariants() {
-        val failures = mutableListOf<String>()
+        val failures = FailureCollector()
         var totalCases = 0
         val anchorMillis = LocalDateTime(2025, 6, 11, 9, 0, 0).toInstant(utc).toEpochMilliseconds()
         val parser = TimeParser(ENConfig(use24 = true, timeZone = utc), clock = fixedClock(anchorMillis))
@@ -280,10 +275,142 @@ class MetamorphicMassTest {
             }
         }
 
-        assertTrue(
-            failures.isEmpty(),
-            "Failed ${failures.size} / $totalCases Metamorphic Padding & Casing invariant cases:\n" +
-                failures.take(30).joinToString("\n")
+        failures.assertNone("Metamorphic Padding & Casing invariant cases", total = totalCases)
+    }
+
+    // ---- relations added in the suite overhaul ----
+
+    /** Expressions that each parse to exactly one result on their own. */
+    private val corpus = listOf(
+        "tomorrow at 4pm", "every Monday and Friday", "from 9am to 5pm", "on the 2nd of July", "in 3 hours",
+        "on 04/13/2025", "next week", "yesterday", "every other Tuesday at 10am", "for 3 days",
+        "at noon", "tonight", "on Dec 25 at 6am", "until friday", "daily at 9:30am", "in half an hour",
+        "this Saturday from 7pm to 11pm", "every 2 weeks", "at 3:15pm", "july 4th, 2026",
+    )
+
+    private val anchorPoint = LocalDateTime(2025, 6, 11, 8, 0, 0)
+
+    /** The parts of a result that don't depend on where it sits in the text. */
+    private fun ap.panini.kwhen.Parsed.meaning() = listOf(occurrences, specifiedStart, specifiedEnd, recurrence)
+
+    @Test
+    fun embeddingInASentenceOnlyShiftsTheRange() {
+        val failures = FailureCollector("embedding")
+        val parser = TimeParser(ENConfig(timeZone = utc), clock = fixedClock(anchorPoint.toInstant(utc)))
+        val frames = listOf(
+            "Note: " to ".", "hey team, " to " please", "(" to ")", "... " to "!", "Reminder - " to " ok?",
+            "\"" to "\"", "I said " to " and meant it",
         )
+        for (expr in corpus) for ((pre, post) in frames) failures.case("'$pre$expr$post'") {
+            val alone = parser.parse(expr)
+            val embedded = parser.parse(pre + expr + post)
+            failures.checkEquals(alone.map { it.meaning() }, embedded.map { it.meaning() }) { "meaning" }
+            failures.checkEquals(alone.map { it.range.first + pre.length..it.range.last + pre.length }, embedded.map { it.range }) { "ranges" }
+            failures.checkEquals(alone.map { it.text }, embedded.map { it.text }) { "texts" }
+        }
+        failures.assertNone()
+    }
+
+    @Test
+    fun synonymsMeanTheSameThing() {
+        val failures = FailureCollector("synonyms")
+        val parser = TimeParser(ENConfig(timeZone = utc), clock = fixedClock(anchorPoint.toInstant(utc)))
+        val groups = listOf(
+            listOf("see you tomorrow at 5pm", "see you tmrw at 5pm", "see you tmr at 5pm", "see you 2morrow at 5pm", "see you 2moro at 5pm"),
+            listOf("today at 5pm", "tdy at 5pm", "2day at 5pm"),
+            listOf("yesterday at noon", "yest at noon", "yd at noon"),
+            listOf("on monday", "on mon"),
+            listOf("on wednesday at 1pm", "on wed at 1pm"),
+            listOf("at 5pm", "at 5 pm", "at 5p.m.", "at 5 p.m.", "at 5PM", "at 5:00pm"),
+            listOf("in 5 minutes", "in 5 mins", "in 5 min"),
+            listOf("in 2 hours", "in 2 hrs", "in two hours"),
+            listOf("on july 4th", "on jul 4th", "on 4th of july", "on the 4th of july", "on 07/04", "on 7/4"),
+            listOf("tonight", "tonite", "2nite", "2night"),
+            listOf("every week", "weekly"),
+            listOf("every day", "daily"),
+            listOf("every other week", "biweekly"),
+        )
+        for (group in groups) failures.case(group.first()) {
+            val reference = parser.parse(group.first()).map { it.meaning() }
+            failures.check(reference.isNotEmpty()) { "'${group.first()}' found nothing" }
+            for (variant in group.drop(1)) {
+                failures.checkEquals(reference, parser.parse(variant).map { it.meaning() }) { "'$variant' vs '${group.first()}'" }
+            }
+        }
+        failures.assertNone()
+    }
+
+    @Test
+    fun shiftingTheReferenceShiftsRelativeResults() {
+        val failures = FailureCollector("reference shift")
+        // weekday expressions only keep their shape when the shift is a whole number of weeks
+        val anyShift = listOf("tomorrow", "yesterday", "in 3 days", "next week", "today at 5pm", "at 3pm tomorrow", "for 2 days", "daily at 9am")
+        val weekShift = listOf("on monday", "every friday", "next tuesday at 10am", "from monday to friday")
+        val config = ENConfig(timeZone = utc)
+        val base = TimeParser(config, clock = fixedClock(anchorPoint.toInstant(utc)))
+        for (days in listOf(1, 2, 7, 14, 19, 20, 21, 28, 35, 200, 364)) {
+            val shifted = TimeParser(config, clock = fixedClock(anchorPoint.plus(days, DateTimeUnit.DAY).toInstant(utc)))
+            for (expr in anyShift + if (days % 7 == 0) weekShift else emptyList()) failures.case("+$days days '$expr'") {
+                val before = base.parse(expr).map { p -> p.occurrences.map { o -> o.start to o.end } }
+                val after = shifted.parse(expr).map { p -> p.occurrences.map { o -> o.start to o.end } }
+                val expected = before.map { occ ->
+                    occ.map { (s, e) -> s.plus(days, DateTimeUnit.DAY) to e?.plus(days, DateTimeUnit.DAY) }
+                }
+                failures.checkEquals(expected, after) { "occurrences" }
+            }
+        }
+        failures.assertNone()
+    }
+
+    private fun LocalDateTime.plus(n: Int, unit: DateTimeUnit.DateBased) = LocalDateTime(date.plus(n, unit), time)
+
+    @Test
+    fun fixedOffsetZonesGiveTheSameWallClockResults() {
+        val failures = FailureCollector("fixed offsets")
+        val offsets = listOf(UtcOffset(hours = 5, minutes = 30), UtcOffset(hours = -8), UtcOffset(hours = 14), UtcOffset(hours = -12))
+        val inUtc = TimeParser(ENConfig(timeZone = utc), clock = fixedClock(anchorPoint.toInstant(utc)))
+        for (offset in offsets) {
+            val zone = FixedOffsetTimeZone(offset)
+            val local = TimeParser(ENConfig(timeZone = zone), clock = fixedClock(anchorPoint.toInstant(zone)))
+            for (expr in corpus) failures.case("$offset '$expr'") {
+                failures.checkEquals(inUtc.parse(expr), local.parse(expr)) { "results" }
+            }
+        }
+        failures.assertNone()
+    }
+
+    @Test
+    fun separateSentencesParseSeparately() {
+        val failures = FailureCollector("concatenation")
+        val parser = TimeParser(ENConfig(timeZone = utc), clock = fixedClock(anchorPoint.toInstant(utc)))
+        val joiner = ". Then we talk "
+        for (a in corpus) for (b in corpus.shuffled(kotlin.random.Random(a.hashCode())).take(4)) failures.case("'$a' + '$b'") {
+            val left = parser.parse(a)
+            val right = parser.parse(b)
+            val shift = a.length + joiner.length
+            val both = parser.parse(a + joiner + b)
+            failures.checkEquals(
+                left.map { it.meaning() to it.range } + right.map { it.meaning() to (it.range.first + shift..it.range.last + shift) },
+                both.map { it.meaning() to it.range },
+            ) { "results" }
+        }
+        failures.assertNone()
+    }
+
+    @Test
+    fun europeanModeOnlyChangesNumericDates() {
+        val failures = FailureCollector("european toggle")
+        val us = TimeParser(ENConfig(timeZone = utc), clock = fixedClock(anchorPoint.toInstant(utc)))
+        val eu = TimeParser(ENConfig(useEuropeanDate = true, timeZone = utc), clock = fixedClock(anchorPoint.toInstant(utc)))
+        val unaffected = corpus.filter { '/' !in it } + listOf("on 05/05", "on 12/12/2024", "on 3-3-2025")
+        for (expr in unaffected) failures.case("'$expr'") {
+            failures.checkEquals(us.parse(expr), eu.parse(expr)) { "results" }
+        }
+        for ((usText, euText) in listOf("on 04/13/2025" to "on 13/04/2025", "on 07/04" to "on 04/07", "on 1-2-2026" to "on 2-1-2026")) {
+            failures.case("'$usText' vs '$euText'") {
+                failures.checkEquals(us.parse(usText).map { it.meaning() }, eu.parse(euText).map { it.meaning() }) { "swapped" }
+            }
+        }
+        failures.assertNone()
     }
 }

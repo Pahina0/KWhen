@@ -40,6 +40,34 @@ internal fun resolveDayOfWeek(start: LocalDateTime, day: kotlinx.datetime.DayOfW
     return start.copy(date = curDate)
 }
 
+/** Days in [month] of [year] (proleptic Gregorian). */
+internal fun daysInMonth(year: Int, month: Int): Int = when (month) {
+    2 -> if (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)) 29 else 28
+    4, 6, 9, 11 -> 30
+    else -> 31
+}
+
+/**
+ * The first moment strictly after [after] whose clock reads [hour]:[minute].
+ *
+ * On a 12-hour dial ([dial]) the hour names a position on the dial, so 5 matches both 05:00 and 17:00, and 12
+ * matches both 00:00 and 12:00. Otherwise the hour is a 24-hour reading (24 meaning 0) and comes round once a day.
+ */
+internal fun nextClockReading(after: LocalDateTime, hour: Int, minute: Int, dial: Boolean): LocalDateTime {
+    val hours = if (dial) listOf(hour % 12, hour % 12 + 12) else listOf(hour % 24)
+    return (0..1).flatMap { offset ->
+        val date = after.date.plus(offset, kotlinx.datetime.DateTimeUnit.DAY)
+        hours.map { LocalDateTime(date, LocalTime(it, minute)) }
+    }.filter { it > after }.min()
+}
+
+/** The calendar fields of [moved] that differ from [reference]: a clock time that rolled into tomorrow names the day. */
+internal fun calendarFieldsMoved(reference: LocalDateTime, moved: LocalDateTime): Set<TimeUnit> = buildSet {
+    if (moved.date != reference.date) add(TimeUnit.DAY)
+    if (moved.month != reference.month) add(TimeUnit.MONTH)
+    if (moved.year != reference.year) add(TimeUnit.YEAR)
+}
+
 internal val between31 = "(?<!\\d)(?:0?[1-9]|[12][0-9]|3[01])(?!\\d)".toRegex()
 
 /**

@@ -6,7 +6,12 @@ import ap.panini.kwhen.common.parsers.ParserByWord
 import ap.panini.kwhen.configs.ENConfig
 import ap.panini.kwhen.en.ordinal
 import ap.panini.kwhen.util.between31
+import ap.panini.kwhen.util.calendarFieldsMoved
 import ap.panini.kwhen.util.copy
+import ap.panini.kwhen.util.daysInMonth
+import ap.panini.kwhen.util.nextClockReading
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import ap.panini.kwhen.util.matchAny
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.number
@@ -23,7 +28,7 @@ import kotlinx.datetime.plus
  */
 internal class ENNumericOrdinal(override val config: ENConfig) : ParserByWord(config) {
     override val matchPattern: Regex
-        get() = "($between31|(?<!\\d)00?(?!\\d))(?:(th|st|rd|nd)|(?:(?:\\s+|\\s*(:)\\s*)(\\d{1,2}))?(?:\\s*([ap](?:\\.m\\.|m)))?)|((?:(?<=\\bthe\\s{1,5})second|${(ordinal.keys - "second").matchAny()}))".toRegex()
+        get() = "($between31|(?<!\\d)00?(?!\\d))(?:(th|st|rd|nd)|(?:\\s*(:)\\s*(\\d{1,2}))?(?:\\s*([ap](?:\\.m\\.|m)))?)|((?:(?<=\\bthe\\s{1,5})second|${(ordinal.keys - "second").matchAny()}))".toRegex()
 
     override fun onMatch(match: MatchResult): DateTime? {
         var date = config.getDateTime()
@@ -41,28 +46,11 @@ internal class ENNumericOrdinal(override val config: ENConfig) : ParserByWord(co
         val minute = match.groupValues[4].lowercase()
         val timeOrdinal = match.groupValues[6].lowercase()
 
-        date = if (timeOrdinal.isNotBlank()) { // is date
-            date.copy(
-                startTime = date.startTime.copy(
-                    dayOfMonth = ordinal[timeOrdinal] ?: return null
-                ),
-
-                tagsTimeStart = date.tagsTimeStart + TimeUnit.DAY
-            )
-
-
-        } else if (isOrdinal) {
-            // is date: ex on the 3rd
-            val dayOfMonth = timeHour.toIntOrNull() ?: return null
+        date = if (timeOrdinal.isNotBlank() || isOrdinal) { // a day of the month: "on the 3rd", "the fourth"
+            val dayOfMonth = (if (timeOrdinal.isNotBlank()) ordinal[timeOrdinal] else timeHour.toIntOrNull())
+                ?: return null
             if (dayOfMonth !in 1..31) return null
-            date.copy(
-                startTime = date.startTime.copy(
-                    dayOfMonth = dayOfMonth
-                ),
-
-                tagsTimeStart = date.tagsTimeStart + TimeUnit.DAY
-            )
-
+            dayOfMonthToken(date, dayOfMonth)
         } else {
 
             val hour = timeHour.toIntOrNull() ?: return null
@@ -72,78 +60,42 @@ internal class ENNumericOrdinal(override val config: ENConfig) : ParserByWord(co
             if (amPm == null && !hasColon) return null // remove just numbers
             if (amPm != null && hour !in 1..12) return null
 
-            if ((minute.toIntOrNull() ?: 0) >= 60) return null
-        var additionalDays = 0
-            val tempDate = date.run {
-                copy(
-                    startTime = startTime.copy(
-                        hour = hour.let { hr ->
+            val min = if (minute.isBlank()) 0 else minute.toIntOrNull() ?: return null
+            if (min >= 60) return null
 
-                            // using am/pm
-                            if (amPm == "am") {
-                                return@let if (hr == 12) 0 else hr
-                            } else if (amPm == "pm") {
-                                return@let if (hr == 12) 12 else hr + 12
-                            }
-
-                            // next part finds the next days time so its always tmrw
-                            // at 3 (currently 5am) -> 3pm
-                            // at 5 (currently 4pm) -> 5pm
-                            // at 3 (currently 5pm) -> 3am
-
-                            // if they use 24 hr time then you want to check by 24 hrs
-                            val addBy = if (config.use24 || hour > 12) 24 else 12
-                            val min = minute.toIntOrNull() ?: 0
-                            val curTime = startTime.hour * 60 + startTime.minute
-
-                            if (curTime < hour * 60 + min) {
-                                hour
-                            } else if (curTime < (hour + addBy) * 60 + min) {
-                                additionalDays = (hour + addBy) / 24
-                                (hour + addBy) % 24
-                            } else {
-                                additionalDays = 1
-                                hour
-                            }
-                        },
-                        minute = if (minute.isBlank()) {
-                            0
-                        } else {
-                            minute.toIntOrNull() ?: return null
-                        }
-                    ),
-
-                    tagsTimeStart = tagsTimeStart + TimeUnit.HOUR + TimeUnit.MINUTE
-                )
+            val now = date.startTime
+            val start = when (amPm) {
+                "am" -> now.copy(hour = if (hour == 12) 0 else hour, minute = min)
+                "pm" -> now.copy(hour = if (hour == 12) 12 else hour + 12, minute = min)
+                // no am/pm: the next time the clock shows this, on a 12-hour dial unless the hour only exists on a
+                // 24-hour clock (0, 13-23) or the config reads hours as 24-hour
+                else -> nextClockReading(now, hour, min, dial = !config.use24 && hour in 1..12)
             }
 
-            // calculates the next day since things like at 4, when its already 5, you would want to go next day
-            return if (additionalDays > 0) {
-                val newTime = tempDate.startTime.copy(
-                    date = tempDate.startTime.date.plus(additionalDays, DateTimeUnit.DAY)
-                )
-
-                val newTags = tempDate.tagsTimeStart.toMutableSet()
-                newTags += TimeUnit.DAY
-
-                if (tempDate.startTime.month.number != newTime.month.number) {
-                    newTags += TimeUnit.MONTH
-                }
-
-                if (tempDate.startTime.year != newTime.year) {
-                    newTags += TimeUnit.YEAR
-                }
-
-
-                tempDate.copy(
-                    startTime = newTime,
-                    tagsTimeStart = newTags
-                )
-            } else {
-                tempDate
-            }
+            return date.copy(
+                startTime = start,
+                tagsTimeStart = date.tagsTimeStart + TimeUnit.HOUR + TimeUnit.MINUTE + calendarFieldsMoved(now, start),
+            )
         }
 
         return date
+    }
+
+    /**
+     * "the [day]" in the reference month. A day that month lacks ("the 31st" in June) is placed in the next month
+     * that has it and marked, so that it only survives if a month word or a recurrence comes along.
+     */
+    private fun dayOfMonthToken(date: DateTime, day: Int): DateTime {
+        val now = date.startTime
+        if (day <= daysInMonth(now.year, now.month.number)) {
+            return date.copy(startTime = now.copy(dayOfMonth = day), tagsTimeStart = date.tagsTimeStart + TimeUnit.DAY)
+        }
+        var first = LocalDate(now.year, now.month, 1)
+        do first = first.plus(1, DateTimeUnit.MONTH) while (day > daysInMonth(first.year, first.month.number))
+        return date.copy(
+            startTime = LocalDateTime(LocalDate(first.year, first.month, day), now.time),
+            tagsTimeStart = date.tagsTimeStart + TimeUnit.DAY,
+            dayNeedsMonth = true,
+        )
     }
 }

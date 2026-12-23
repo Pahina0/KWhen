@@ -1,0 +1,176 @@
+package ap.panini.kwhen.en
+
+import ap.panini.kwhen.TimeUnit.DAY
+import ap.panini.kwhen.TimeUnit.HOUR
+import ap.panini.kwhen.TimeUnit.MINUTE
+import ap.panini.kwhen.TimeUnit.MONTH
+import ap.panini.kwhen.TimeUnit.WEEK
+import ap.panini.kwhen.TimeUnit.YEAR
+import ap.panini.kwhen.testing.Anchors
+import ap.panini.kwhen.testing.assertNone
+import ap.panini.kwhen.testing.assertSingle
+import ap.panini.kwhen.testing.assertTexts
+import ap.panini.kwhen.testing.expectAt
+import ap.panini.kwhen.testing.parserAt
+import kotlinx.datetime.LocalDateTime
+import kotlin.test.Test
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTime
+
+/**
+ * Bugs found by the property suites in `property/`, one test each, pinned to Wednesday 11 June 2025 (08:00 unless
+ * a test says otherwise, UTC).
+ */
+class FixedBugsTest {
+    private val morning = parserAt(Anchors.WED_2025_06_11_0800)
+    private val evening = parserAt(Anchors.WED_2025_06_11_2030)
+    private val noon = parserAt(LocalDateTime(2025, 6, 11, 12, 0))
+
+    @Test
+    fun datesThatDoNotExistAreRejected() {
+        // used to roll over: feb 30 -> 2 March, 31 june -> 1 July, 04/31/2025 -> 1 May
+        for (text in listOf("feb 30", "on feb 30th", "31 june", "30th of february", "02/30", "04/31/2025", "june 31st", "feb 29 2025")) {
+            morning.assertNone("remind me $text please")
+        }
+        morning.assertSingle("remind me feb 29 2024 please") {
+            text("feb 29 2024"); range(10..20)
+            start(LocalDateTime(2024, 2, 29, 8, 0)); end(null)
+            specifiedStart(YEAR, MONTH, DAY); specifiedEnd(); noRecurrence()
+        }
+    }
+
+    @Test
+    fun aDayOfTheMonthNeedsAMonthThatHasIt() {
+        // June has 30 days: "the 31st" alone used to become 1 July
+        morning.assertNone("see you on the 31st")
+        morning.assertSingle("see you july the 31st") {
+            text("july the 31st"); range(8..20)
+            start(LocalDateTime(2025, 7, 31, 8, 0)); specifiedStart(MONTH, DAY); noRecurrence()
+        }
+        morning.assertSingle("pay rent every 31st") {
+            text("every 31st"); start(LocalDateTime(2025, 7, 31, 8, 0)); specifiedStart(DAY); recurrence(MONTH, 1)
+        }
+    }
+
+    @Test
+    fun hourZeroIsMidnight() {
+        // "at 0" and "00:30" used to resolve to noon and 12:30
+        morning.assertSingle("meet at 0") {
+            text("at 0"); range(5..8)
+            start(LocalDateTime(2025, 6, 12, 0, 0)); specifiedStart(HOUR, MINUTE, DAY); noRecurrence()
+        }
+        morning.assertSingle("meet at 00:30") {
+            text("at 00:30"); start(LocalDateTime(2025, 6, 12, 0, 30)); specifiedStart(HOUR, MINUTE, DAY)
+        }
+        // twelve on a 12-hour dial is midnight as well as noon: at 00:00, 12:15 comes round at 00:15
+        parserAt(LocalDateTime(2025, 6, 11, 0, 0)).assertSingle("meet at 12:15") {
+            text("at 12:15"); start(LocalDateTime(2025, 6, 11, 0, 15)); specifiedStart(HOUR, MINUTE)
+        }
+    }
+
+    @Test
+    fun noonAndMidnightAreExact() {
+        // used to keep the reference minute: "at midnight" said at 20:30 gave 00:30
+        evening.assertSingle("bed at midnight") {
+            text("at midnight"); range(4..14)
+            start(LocalDateTime(2025, 6, 12, 0, 0)); specifiedStart(HOUR, MINUTE); noRecurrence()
+        }
+        evening.assertSingle("lunch tomorrow at noon") {
+            text("tomorrow at noon"); start(LocalDateTime(2025, 6, 12, 12, 0)); specifiedStart(DAY, HOUR, MINUTE)
+        }
+    }
+
+    @Test
+    fun anEndNeverComesBeforeItsStart() {
+        // "until 3" at 20:30 used to end at 03:00 that morning
+        evening.assertSingle("busy until 3") {
+            text("until 3"); range(5..11)
+            start(LocalDateTime(2025, 6, 11, 20, 30)); end(LocalDateTime(2025, 6, 12, 3, 0))
+            specifiedStart(); specifiedEnd(HOUR, MINUTE); noRecurrence()
+        }
+        noon.assertSingle("closed until morning") {
+            text("until morning"); start(LocalDateTime(2025, 6, 11, 12, 0)); end(LocalDateTime(2025, 6, 12, 9, 0))
+            specifiedEnd(HOUR)
+        }
+        noon.assertSingle("away until jan") {
+            text("until jan"); end(LocalDateTime(2026, 1, 11, 12, 0)); specifiedEnd(MONTH)
+        }
+        // an end worked out before a later date moved the start follows the start
+        morning.assertSingle("party to 11pm on july 4th") {
+            text("to 11pm on july 4th")
+            start(LocalDateTime(2025, 7, 4, 8, 0)); end(LocalDateTime(2025, 7, 4, 23, 0))
+            specifiedStart(DAY, MONTH); specifiedEnd(HOUR, MINUTE)
+        }
+        morning.assertSingle("meeting from 3pm to 5pm tomorrow") {
+            text("from 3pm to 5pm tomorrow")
+            start(LocalDateTime(2025, 6, 12, 15, 0)); end(LocalDateTime(2025, 6, 12, 17, 0))
+        }
+        morning.assertSingle("bbq at 9am for 2 hours on july 4th") {
+            start(LocalDateTime(2025, 7, 4, 9, 0)); end(LocalDateTime(2025, 7, 4, 11, 0))
+        }
+    }
+
+    @Test
+    fun aBareHourEndIsTheFirstSuchTimeAfterTheStart() {
+        // "from 1 to 11" at 08:00 used to run from 13:00 to 11:00 the next day
+        morning.assertSingle("busy from 1 to 11") {
+            text("from 1 to 11"); range(5..16)
+            start(LocalDateTime(2025, 6, 11, 13, 0)); end(LocalDateTime(2025, 6, 11, 23, 0))
+            specifiedStart(HOUR, MINUTE); specifiedEnd(HOUR, MINUTE); noRecurrence()
+        }
+        parserAt(LocalDateTime(2025, 6, 11, 0, 0)).assertSingle("busy from 2 to 1") {
+            start(LocalDateTime(2025, 6, 11, 2, 0)); end(LocalDateTime(2025, 6, 11, 13, 0))
+        }
+        morning.assertSingle("busy from 9 to 5") {
+            start(LocalDateTime(2025, 6, 11, 9, 0)); end(LocalDateTime(2025, 6, 11, 17, 0))
+        }
+    }
+
+    @Test
+    fun overlappingReadingsAreDedupedAndFast() {
+        // used to give 13 overlapping results, with time doubling per extra date
+        morning.assertSingle("off 5 may 6 may 7 may 8 may") {
+            text("5 may 6 may 7 may 8 may")
+            starts(
+                LocalDateTime(2025, 5, 5, 8, 0), LocalDateTime(2025, 5, 6, 8, 0),
+                LocalDateTime(2025, 5, 7, 8, 0), LocalDateTime(2025, 5, 8, 8, 0),
+            )
+            specifiedStart(DAY, MONTH)
+        }
+        // genuinely ambiguous text still gives both readings
+        morning.assertTexts("I need to go 2 jul 4th", "2 jul", "jul 4th")
+        val chain = List(24) { "2 jul 4th" }.joinToString(" ")
+        val took = measureTime { morning.parse(chain) }
+        assertTrue(took < 1.seconds, "24 overlapping dates took $took")
+    }
+
+    @Test
+    fun aRejectedMatchDoesNotHideTheTimeAfterIt() {
+        // "06 11" was tried as a time, rejected, and its text skipped, losing "11:33 AM"
+        morning.assertSingle("Reminder: 12/06 11:33 AM please") {
+            text("12/06 11:33 AM"); range(10..23)
+            start(LocalDateTime(2025, 12, 6, 11, 33)); specifiedStart(MONTH, DAY, HOUR, MINUTE)
+        }
+        // the hour of a clock time isn't a year: "july 10:13" used to be July 2010
+        morning.assertSingle("Reminder: the 1st of july 10:13 a.m. please") {
+            text("the 1st of july 10:13 a.m."); start(LocalDateTime(2025, 7, 1, 10, 13))
+            specifiedStart(MONTH, DAY, HOUR, MINUTE)
+        }
+        // nor is "5 10pm" five past ten: after a month it is the 5th at 10pm
+        morning.assertSingle("Reminder: january 5 10pm please") {
+            text("january 5 10pm"); start(LocalDateTime(2025, 1, 5, 22, 0)); specifiedStart(MONTH, DAY, HOUR, MINUTE)
+        }
+    }
+
+    @Test
+    fun aWeekdayEndIgnoresTheNextSentence() {
+        // the end of "until friday" used to take its time from "at noon" in the next sentence
+        val parsed = morning.parse("until friday. Then we talk at noon")
+        parsed.expectAt(0, "until friday") {
+            text("until friday"); start(LocalDateTime(2025, 6, 11, 8, 0)); end(LocalDateTime(2025, 6, 13, 8, 0))
+            specifiedEnd(WEEK, DAY)
+        }
+        parsed.expectAt(1, "at noon") { text("at noon"); start(LocalDateTime(2025, 6, 11, 12, 0)) }
+    }
+}

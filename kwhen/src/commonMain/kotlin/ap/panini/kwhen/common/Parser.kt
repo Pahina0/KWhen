@@ -27,3 +27,9 @@ internal abstract class Parser(open val config: Config) {
      * */
     abstract fun onMatch(match: MatchResult): DateTime?
 }
+
+/**
+ * Thrown by [Parser.onMatch] when the text is plainly a date but not a real one ("february 30th"). Unlike returning
+ * null, it claims the text: no other token may be read from inside it, so "30th" isn't taken on its own.
+ */
+internal class NotARealDate : RuntimeException("not a real date")
