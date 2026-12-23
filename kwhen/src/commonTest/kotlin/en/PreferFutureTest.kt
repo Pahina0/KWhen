@@ -250,4 +250,18 @@ class PreferFutureTest {
         }
         newYearsEve.assertSingle("from 3pm to january 5 2026") { start(at(2025, 12, 31, 15)); end(at(2026, 1, 5, 16)) }
     }
+
+    @Test
+    fun aWrittenEndDateKeepsItsDate() {
+        // the end used to move by the start's period: 8 July, 20 July, 19 June and 12 June
+        parser.assertSingle("from the 3rd until june 8") {
+            text("from the 3rd until june 8"); range(0..24)
+            start(at(2025, 7, 3)); end(at(2026, 6, 8))
+            specifiedStart(DAY); specifiedEnd(MONTH, DAY); noRecurrence()
+        }
+        parser.assertSingle("every 3rd until june 20") { start(at(2025, 7, 3)); end(at(2026, 6, 20)); recurrence(MONTH) }
+        parser.assertSingle("wednesday at 7am until the 12th") { start(at(2025, 6, 18, 7)); end(at(2025, 7, 12)) }
+        parser.assertSingle("every day at 7am until june 11") { start(at(2025, 6, 12, 7)); end(at(2026, 6, 11)); recurrence(DAY) }
+        parser.assertSingle("every day at 7am until june 15") { start(at(2025, 6, 12, 7)); end(at(2025, 6, 15)) }
+    }
 }
