@@ -4,6 +4,7 @@ import ap.panini.kwhen.DateTime
 import ap.panini.kwhen.TimeUnit
 import ap.panini.kwhen.configs.Config
 import ap.panini.kwhen.util.copy
+import ap.panini.kwhen.util.daysInMonth
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -192,13 +193,7 @@ internal abstract class Controller(open val config: Config) {
                     val mergeTo = ret.removeAt(ret.size - 1)
 
 
-                    val st = if (date.tagsDayOfWeek.isNotEmpty()) {
-                        date.tagsDayOfWeek.map {
-                            dayOfWeek(
-                                date.startTime, it
-                            )
-                        }
-                    } else listOf(date.startTime)
+                    val st = starts(date)
 
 
                     // merges the tags, such as if one has hour/minute and the other doesn't
@@ -233,11 +228,7 @@ internal abstract class Controller(open val config: Config) {
 
                 } else {
                     val whole = date.repeatTag?.unPartial(date.repeatOften ?: 0.0)
-                    val st = if (date.tagsDayOfWeek.isNotEmpty()) date.tagsDayOfWeek.map {
-                        dayOfWeek(
-                            date.startTime, it
-                        )
-                    } else listOf(date.startTime)
+                    val st = starts(date)
                     var et = date.endTime
                     if (et != null && st.isNotEmpty() && st.first() >= et) {
                         if (TimeUnit.WEEK in date.tagsTimeEnd) {
@@ -279,6 +270,9 @@ internal abstract class Controller(open val config: Config) {
 
     private companion object {
         const val MAX_SPLITS = 6
+
+        /** Enough for every weekday to fall on any day of the month: a 29th, 30th or 31st can take 20 months. */
+        const val MONTHS_TO_SEARCH = 24
     }
 
     /** End fields that pin an end to a particular date rather than just a time of day. */
@@ -286,5 +280,28 @@ internal abstract class Controller(open val config: Config) {
 
     private fun dayOfWeek(start: LocalDateTime, day: DayOfWeek): LocalDateTime =
         ap.panini.kwhen.util.resolveDayOfWeek(start, day)
+
+    /** When [date] starts: once for each weekday it names, if it names any. */
+    private fun starts(date: DateTime): List<LocalDateTime> {
+        if (date.tagsDayOfWeek.isEmpty()) return listOf(date.startTime)
+
+        val fields = date.tagsTimeStart
+        val dayWritten = TimeUnit.DAY in fields && TimeUnit.MONTH !in fields && TimeUnit.YEAR !in fields &&
+            !date.pinned && !date.startDateFromClock
+        return date.tagsDayOfWeek.map {
+            val both = if (config.preferFuture && dayWritten) nextWeekdayOnDay(date.startTime, it) else null
+            both ?: dayOfWeek(date.startTime, it)
+        }
+    }
+
+    /** The first [weekday] from now on that is also the day of the month of [start]: "friday the 13th". */
+    private fun nextWeekdayOnDay(start: LocalDateTime, weekday: DayOfWeek): LocalDateTime? {
+        val now = config.nowZeroed()
+        return (0..MONTHS_TO_SEARCH).asSequence()
+            .map { start.copy(date = LocalDate(now.year, now.month, 1).plus(it, DateTimeUnit.MONTH)) }
+            .filter { start.day <= daysInMonth(it.year, it.month.number) }
+            .map { it.copy(dayOfMonth = start.day) }
+            .firstOrNull { it.dayOfWeek == weekday && it >= now }
+    }
 
 }

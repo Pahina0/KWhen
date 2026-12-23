@@ -141,17 +141,14 @@ internal fun ParsedDraft.preferringFuture(config: Config): ParsedDraft {
     val now = config.nowZeroed()
     val starts = startTime.map { if (it.date in pinnedDates) it else nextOccurrence(it, now, period) }
     val moved = copy(startTime = starts)
-
-    // when an earlier start stayed put the end already fits it, and later starts get their own end in endFor
     val first = starts.minOrNull() ?: return this
     val end = endTime ?: return moved
+    if (duration != null) return moved.copy(endTime = endAfter(first, duration, end, config))
+
+    // when an earlier start stayed put the end already fits it, and later starts get their own end in endFor
     if (first in startTime) return moved
 
-    return when {
-        duration != null -> moved.copy(endTime = endAfter(first, duration, end, config))
-        writtenEndFields.none { it in dateFields } -> moved.copy(endTime = clockEndAfter(first, end))
-        else -> moved
-    }
+    return if (writtenEndFields.none { it in dateFields }) moved.copy(endTime = clockEndAfter(first, end)) else moved
 }
 
 private fun ParsedDraft.nextOccurrence(start: LocalDateTime, now: LocalDateTime, period: DateTimeUnit.DateBased): LocalDateTime {

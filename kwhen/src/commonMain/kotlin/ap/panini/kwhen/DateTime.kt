@@ -217,6 +217,9 @@ internal data class DateTime(
         val needsMonth = flagged != null &&
             (TimeUnit.MONTH !in mergedTagsTimeStart || mergedStartTime.day != flagged.startTime.day)
 
+        val dates = listOf(this, other).filter { TimeUnit.DAY in it.tagsTimeStart }
+        val clockStart = dates.isNotEmpty() && dates.all { it.startDateFromClock }
+
         // a date that either end names outweighs one that only came from a clock time
         val ends = listOf(this, other)
         val clockEnd = ends.any { it.endDateFromClock } &&
@@ -224,6 +227,7 @@ internal data class DateTime(
 
         return copy(
             dayNeedsMonth = needsMonth,
+            startDateFromClock = clockStart,
             endDateFromClock = clockEnd,
             endOnDial = onDial,
             pinned = pinned || other.pinned,

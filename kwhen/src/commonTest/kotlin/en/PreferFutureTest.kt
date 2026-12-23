@@ -315,4 +315,29 @@ class PreferFutureTest {
             )
         }
     }
+
+    @Test
+    fun aWeekdayAndDayIsTheNextDateThatIsBoth() {
+        // used to walk back from a month later to the nearest such weekday: Friday 11 July
+        future(at(2025, 6, 15)).assertSingle("friday the 13th") {
+            text("friday the 13th"); range(0..14)
+            start(at(2026, 2, 13)); end(null)
+            specifiedStart(WEEK, DAY); specifiedEnd(); noRecurrence()
+        }
+        future(at(2025, 6, 15)).assertSingle("sunday the 1st") { start(at(2026, 2, 1)) }
+        future(at(2025, 6, 30)).assertSingle("monday the 30th at 7am") { start(at(2026, 3, 30, 7)) }
+        parser.assertSingle("friday the 13th") { start(at(2025, 6, 13)) }
+        parser.assertSingle("saturday the 31st") { start(at(2026, 1, 31)) }
+
+        // 13 July 2025 is a Sunday
+        val july = future(at(2025, 7, 11))
+        july.assertSingle("friday the 13th") { start(at(2026, 2, 13)) }
+        july.assertSingle("friday the 13th for 3 days") { start(at(2026, 2, 13)); end(at(2026, 2, 16)) }
+        july.assertSingle("friday the 13th from 9am to 5pm") { start(at(2026, 2, 13, 9)); end(at(2026, 2, 13, 17)) }
+        july.assertSingle("friday the 13th until the 15th") { start(at(2026, 2, 13)); end(at(2026, 2, 15)) }
+        parserAt(at(2025, 7, 11)).assertSingle("friday the 13th") { start(at(2025, 7, 18)) }
+
+        // "3:30" is tomorrow's here, but that isn't a day anyone named
+        future(at(2025, 6, 11, 16)).assertSingle("friday morning at 3:30") { start(at(2025, 6, 13, 3, 30)) }
+    }
 }
