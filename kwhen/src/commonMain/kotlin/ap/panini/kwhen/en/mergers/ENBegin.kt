@@ -112,6 +112,7 @@ internal class ENBegin(override val config: ENConfig) : MergerWhitespaceTrimmed(
                     startTime = start,
                     tagsTimeStart = left.tagsTimeStart + TimeUnit.HOUR + TimeUnit.MINUTE +
                         if (config.use24) emptySet() else calendarFieldsMoved(now, start),
+                    startDateFromClock = !config.use24 && start.date != now.date,
                     generalTimeTag = null,
                     generalNumber = null,
                 )

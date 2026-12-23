@@ -228,6 +228,7 @@ internal abstract class Controller(open val config: Config) {
                         tagsTimeEnd = mergeTo.tagsTimeEnd + date.tagsTimeEnd,
                         pinnedDates = mergeTo.pinnedDates + date.pinnedDates(st),
                         duration = if (mergeTo.endTime != null) mergeTo.duration else date.duration,
+                        endDateFromClock = if (mergeTo.endTime != null) mergeTo.endDateFromClock else date.endDateFromClock,
                     )
 
                 } else {
@@ -260,7 +261,8 @@ internal abstract class Controller(open val config: Config) {
                         whole?.first,
                         whole?.second,
                         date.pinnedDates(st),
-                        date.duration)
+                        date.duration,
+                        date.endDateFromClock)
                 }
             }
             val referenceDate = config.now().date

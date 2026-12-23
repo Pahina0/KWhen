@@ -183,4 +183,21 @@ class FixedBugsTest {
             specifiedStart(MONTH, DAY); specifiedEnd(DAY); noRecurrence()
         }
     }
+
+    @Test
+    fun aClockEndAfterMidnightFollowsItsStart() {
+        // said at 16:00, "3:30" is tomorrow's; that date was taken as written, so a later start moved the end by a month
+        val afternoon = parserAt(LocalDateTime(2025, 6, 11, 16, 0))
+        afternoon.assertSingle("open june 20 from 3pm to 3:30") {
+            text("june 20 from 3pm to 3:30"); range(5..28)
+            start(LocalDateTime(2025, 6, 20, 15, 0)); end(LocalDateTime(2025, 6, 21, 3, 30))
+            specifiedStart(MONTH, DAY, HOUR, MINUTE); noRecurrence()
+        }
+        afternoon.assertSingle("wednesday and friday from 3pm to 3:30") {
+            occurrences(
+                LocalDateTime(2025, 6, 11, 15, 0) to LocalDateTime(2025, 6, 12, 3, 30),
+                LocalDateTime(2025, 6, 13, 15, 0) to LocalDateTime(2025, 6, 14, 3, 30),
+            )
+        }
+    }
 }

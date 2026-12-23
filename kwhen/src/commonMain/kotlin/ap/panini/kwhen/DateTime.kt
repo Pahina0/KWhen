@@ -44,6 +44,12 @@ internal data class DateTime(
 
     /** How long the expression lasts, if its end was given that way ("for 2 hours"). */
     val duration: Pair<Double, TimeUnit>? = null,
+
+    /** The start's date was not written: its clock time ("3:30") had passed today, so it is tomorrow's. */
+    val startDateFromClock: Boolean = false,
+
+    /** Like [startDateFromClock], for the end. */
+    val endDateFromClock: Boolean = false,
 ) : Comparable<DateTime> {
 
 
@@ -204,8 +210,14 @@ internal data class DateTime(
         val needsMonth = flagged != null &&
             (TimeUnit.MONTH !in mergedTagsTimeStart || mergedStartTime.day != flagged.startTime.day)
 
+        // a date that either end names outweighs one that only came from a clock time
+        val ends = listOf(this, other)
+        val clockEnd = ends.any { it.endDateFromClock } &&
+            ends.none { !it.endDateFromClock && it.tagsTimeEnd.any { tag -> tag >= TimeUnit.DAY } }
+
         return copy(
             dayNeedsMonth = needsMonth,
+            endDateFromClock = clockEnd,
             endOnDial = onDial,
             pinned = pinned || other.pinned,
             duration = duration ?: other.duration,

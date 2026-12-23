@@ -34,7 +34,13 @@ internal data class ParsedDraft(
 
     /** The length, if the end was given as one ("for 2 hours"). */
     val duration: Pair<Double, TimeUnit>? = null,
-)
+
+    /** The end's date was not written: its clock time ("3:30") had passed today, so it is tomorrow's. */
+    val endDateFromClock: Boolean = false,
+) {
+    /** [tagsTimeEnd] without a date that only came from a clock time. */
+    val writtenEndFields: Set<TimeUnit> get() = if (endDateFromClock) tagsTimeEnd - dateFields else tagsTimeEnd
+}
 
 /** This range without whitespace at either end, or unchanged if it holds only whitespace. */
 private fun IntRange.trimWhitespace(input: String): IntRange {
@@ -85,8 +91,8 @@ private fun ParsedDraft.endFor(start: LocalDateTime, startCount: Int): LocalDate
     val end = endTime ?: return null
     if (startCount == 1) return end
 
-    if (tagsTimeEnd.any { it in dateFields }) {
-        if (TimeUnit.WEEK !in tagsTimeEnd || end > start) return rollEndForward(end, start, tagsTimeEnd, start.date)
+    if (writtenEndFields.any { it in dateFields }) {
+        if (TimeUnit.WEEK !in tagsTimeEnd || end > start) return rollEndForward(end, start, writtenEndFields, start.date)
         val dayAfterStart = start.copy(date = start.date.plus(1, DateTimeUnit.DAY))
         return end.copy(date = resolveDayOfWeek(dayAfterStart, end.dayOfWeek).date)
     }
@@ -113,7 +119,7 @@ private class MovedStart(val from: LocalDateTime, val to: LocalDateTime, val per
  * A range moves as a whole, except that an end given as a weekday is left for [withEndAfterStart] to move.
  */
 internal fun ParsedDraft.preferringFuture(config: Config): ParsedDraft {
-    if (TimeUnit.YEAR in tagsTimeStart || (TimeUnit.YEAR in tagsTimeEnd && duration == null)) return this
+    if (TimeUnit.YEAR in tagsTimeStart || (TimeUnit.YEAR in writtenEndFields && duration == null)) return this
     val period = when {
         TimeUnit.MONTH in tagsTimeStart -> DateTimeUnit.YEAR
         TimeUnit.DAY in tagsTimeStart -> DateTimeUnit.MONTH
@@ -134,11 +140,11 @@ internal fun ParsedDraft.preferringFuture(config: Config): ParsedDraft {
     return moved.copy(
         endTime = when {
             duration != null -> getDateTimeWithGeneral(duration.first, duration.second, first.to, config)
-            tagsTimeEnd.none { it in dateFields } -> clockEndAfter(first.to, end)
+            writtenEndFields.none { it in dateFields } -> clockEndAfter(first.to, end)
             TimeUnit.WEEK in tagsTimeEnd -> end // withEndAfterStart finds that weekday after the new start
             else -> {
                 // the end that fits the start as written, moved as far as the start if the start overtook it
-                val fitting = rollEndForward(end, first.from, tagsTimeEnd, now.date)
+                val fitting = rollEndForward(end, first.from, writtenEndFields, now.date)
                 if (fitting >= first.to) fitting else fitting.copy(date = fitting.date.plus(first.periods, period))
             }
         }
@@ -185,7 +191,7 @@ private fun ParsedDraft.nextOccurrence(start: LocalDateTime, now: LocalDateTime,
 internal fun ParsedDraft.withEndAfterStart(referenceDate: LocalDate): ParsedDraft {
     val end = endTime ?: return this
     val start = startTime.minOrNull() ?: return this
-    return copy(endTime = rollEndForward(end, start, tagsTimeEnd, referenceDate))
+    return copy(endTime = rollEndForward(end, start, writtenEndFields, referenceDate))
 }
 
 /** [end] moved forward as [withEndAfterStart] describes, until it is not before [start]. */

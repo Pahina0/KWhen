@@ -231,4 +231,23 @@ class PreferFutureTest {
             specifiedStart(MONTH, DAY); specifiedEnd(DAY); noRecurrence()
         }
     }
+
+    @Test
+    fun aClockEndAfterMidnightDoesNotNameItsDate() {
+        // on 31 December "3:30" is next year's, but nobody wrote a year, so the range still moves
+        val newYearsEve = future(at(2025, 12, 31, 16))
+        newYearsEve.assertSingle("from 3pm to 3:30") {
+            text("from 3pm to 3:30"); range(0..15)
+            start(at(2026, 1, 1, 15)); end(at(2026, 1, 2, 3, 30))
+            specifiedStart(HOUR, MINUTE); noRecurrence()
+        }
+        newYearsEve.assertSingle("from 9am to 1:30") { start(at(2026, 1, 1, 9)); end(at(2026, 1, 2, 1, 30)) }
+        future(at(2025, 6, 11, 16)).assertSingle("wednesday and friday from 3pm to 3:30") {
+            occurrences(
+                at(2025, 6, 13, 15) to at(2025, 6, 14, 3, 30),
+                at(2025, 6, 18, 15) to at(2025, 6, 19, 3, 30),
+            )
+        }
+        newYearsEve.assertSingle("from 3pm to january 5 2026") { start(at(2025, 12, 31, 15)); end(at(2026, 1, 5, 16)) }
+    }
 }

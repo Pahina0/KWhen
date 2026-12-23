@@ -26,6 +26,8 @@ breaking changes; a patch bump (0.x.y) never does.
   31 July, not 1 July.
 - An end many months before its start moves all the way to it: "december 20 until the 5th" said in January ends on
   5 January of the next year, not eleven months before it starts.
+- A clock end that falls after midnight stays with its start: "june 20 from 3pm to 3:30" said at 16:00 ends on 21 June,
+  not 12 July.
 
 ## [0.2.0] - 2026-12-23
 

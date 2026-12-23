@@ -50,6 +50,8 @@ internal class ENEnd(override val config: ENConfig) : MergerWhitespaceTrimmed(co
                 tagsDayOfWeek = setOf(),
                 tagsTimeStart = setOf(),
                 tagsTimeEnd = left.tagsTimeEnd + endTags,
+                startDateFromClock = false,
+                endDateFromClock = left.startDateFromClock,
             )
         }
 
