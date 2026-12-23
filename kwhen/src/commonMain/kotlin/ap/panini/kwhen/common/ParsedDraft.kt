@@ -62,10 +62,10 @@ private val dateFields = setOf(TimeUnit.DAY, TimeUnit.WEEK, TimeUnit.MONTH, Time
  * Internal ranges can include whitespace that mergers absorbed around connector words (" on", "every ");
  * the public range and text are trimmed of it, keeping `input.substring(range) == text`.
  */
-internal fun ParsedDraft.toParsed(input: String): Parsed {
+internal fun ParsedDraft.toParsed(input: String, config: Config): Parsed {
     val starts = startTime.distinct().sorted()
 
-    val occurrences = starts.map { start -> Occurrence(start, endFor(start, starts.size)) }
+    val occurrences = starts.map { start -> Occurrence(start, endFor(start, starts.size, config)) }
 
     val trimmed = range.trimWhitespace(input)
 
@@ -82,16 +82,18 @@ internal fun ParsedDraft.toParsed(input: String): Parsed {
 /**
  * The end of the occurrence that begins at [start].
  *
- * With a single start, the end is exactly what the finalizer computed. With several starts and an end that
+ * With a single start, the end is exactly what the finalizer computed. With several, an end given as a length
+ * ("monday and wednesday for 2 days") is counted from each start. With several starts and an end that
  * only names a time of day ("monday and wednesday from 9am to 5pm"), that time is applied to each start's own
  * day, moving to the next day when it would not come after the start ("10pm to 2am"). An end that names a
  * date is shared by every occurrence, except that an end given only as a weekday ("monday and wednesday until
  * friday") moves to that weekday's next date after each start, as the finalizer already does for one start, and
  * a shared end that would come before a later start moves forward for that occurrence ([rollEndForward]).
  */
-private fun ParsedDraft.endFor(start: LocalDateTime, startCount: Int): LocalDateTime? {
+private fun ParsedDraft.endFor(start: LocalDateTime, startCount: Int, config: Config): LocalDateTime? {
     val end = endTime ?: return null
     if (startCount == 1) return end
+    if (duration != null) return getDateTimeWithGeneral(duration.first, duration.second, start, config)
 
     if (writtenEndFields.any { it in dateFields }) {
         if (TimeUnit.WEEK !in tagsTimeEnd || end > start) return rollEndForward(end, start, writtenEndFields, start.date)

@@ -280,4 +280,20 @@ class PreferFutureTest {
         // a recurrence still begins at its first occurrence
         future(at(2025, 5, 11)).assertSingle("every 3rd until the 31st") { start(at(2025, 6, 3)); end(at(2025, 7, 31)) }
     }
+
+    @Test
+    fun aDurationAppliesToEachMovedStart() {
+        // Wednesday used to last 28 days
+        parser.assertSingle("wednesday and friday at 7am for 3 days") {
+            text("wednesday and friday at 7am for 3 days"); range(0..37)
+            occurrences(
+                at(2025, 6, 13, 7) to at(2025, 6, 16, 7),
+                at(2025, 6, 18, 7) to at(2025, 6, 21, 7),
+            )
+            specifiedStart(WEEK, HOUR, MINUTE); specifiedEnd(DAY); noRecurrence()
+        }
+        parser.assertSingle("june 5 and june 20 for 3 days") {
+            occurrences(at(2025, 6, 20) to at(2025, 6, 23), at(2026, 6, 5) to at(2026, 6, 8))
+        }
+    }
 }

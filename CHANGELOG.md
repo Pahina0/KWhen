@@ -29,6 +29,8 @@ breaking changes; a patch bump (0.x.y) never does.
 - A clock end that falls after midnight stays with its start: "june 20 from 3pm to 3:30" said at 16:00 ends on 21 June,
   not 12 July.
 - An end on a day that a month lacks skips that month: "from june 3 to the 31st" said in May ends on 31 July, not 30 June.
+- A duration after a list applies to every start: in "wednesday and friday at 7am for 3 days" both last 3 days, and in
+  "at 9am and 2pm for 1 hour" both last an hour. Before, all of them shared the end of the last one named.
 
 ## [0.2.0] - 2026-12-23
 

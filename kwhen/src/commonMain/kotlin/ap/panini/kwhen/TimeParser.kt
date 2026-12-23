@@ -37,7 +37,7 @@ public class TimeParser @JvmOverloads constructor(
         val merged = controller.merge(input, parsed)
         return controller
             .finalize(merged)
-            .map { it.toParsed(input) }
+            .map { it.toParsed(input, controller.config) }
             .withoutSubReadings()
     }
 }

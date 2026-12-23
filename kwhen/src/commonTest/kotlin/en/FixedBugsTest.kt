@@ -213,4 +213,24 @@ class FixedBugsTest {
             start(LocalDateTime(2024, 7, 1, 12, 0)); end(LocalDateTime(2028, 2, 29, 12, 0))
         }
     }
+
+    @Test
+    fun aDurationAppliesToEachStartOfAList() {
+        // the end was worked out from the last start and shared: Wednesday lasted 5 days, and 9am lasted 6 hours
+        noon.assertSingle("away wednesday and friday at 7am for 3 days") {
+            text("wednesday and friday at 7am for 3 days"); range(5..42)
+            occurrences(
+                LocalDateTime(2025, 6, 11, 7, 0) to LocalDateTime(2025, 6, 14, 7, 0),
+                LocalDateTime(2025, 6, 13, 7, 0) to LocalDateTime(2025, 6, 16, 7, 0),
+            )
+            specifiedStart(WEEK, HOUR, MINUTE); specifiedEnd(DAY); noRecurrence()
+        }
+        noon.assertSingle("at 9am and 2pm for 1 hour") {
+            occurrences(
+                LocalDateTime(2025, 6, 11, 9, 0) to LocalDateTime(2025, 6, 11, 10, 0),
+                LocalDateTime(2025, 6, 11, 14, 0) to LocalDateTime(2025, 6, 11, 15, 0),
+            )
+            specifiedEnd(HOUR)
+        }
+    }
 }
