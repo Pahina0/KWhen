@@ -7,36 +7,7 @@ breaking changes; a patch bump (0.x.y) never does.
 
 ## [Unreleased]
 
-### Fixed
-
-- Dates that don't exist are rejected instead of rolling into the next month: "feb 30", "31 june",
-  "04/31/2025" and "feb 29 2025" give no result (before: 2 March, 1 July, 1 May, 1 March). "the 31st" in a
-  30-day month gives no result unless a month comes with it ("july the 31st") or it recurs ("every 31st").
-- Hour 0 is midnight: "at 0" and "00:30" no longer resolve to noon and 12:30. "12:15" said just after midnight
-  is 00:15.
-- An end no longer comes before its start. "until 3" said at 20:30 ends at 03:00 the next day, "until morning"
-  said at noon ends the next morning, "until jan" said in June ends next January, and a clock end or duration
-  follows a date that moves the start ("to 11pm on july 4th", "from 3pm to 5pm tomorrow"). Ends that name their
-  year are kept as written.
-- Overlapping readings of ambiguous text are deduplicated: "5 may 6 may 7 may 8 may" gives one result, not 13,
-  and parse time no longer doubles with each overlapping date (24 of them took minutes; now milliseconds).
-  Partly overlapping alternatives ("2 jul 4th" as "2 jul" or "jul 4th") are still returned.
-- A rejected match no longer hides the text after it: "12/06 11:33 AM" now keeps its time.
-- A year after a month no longer swallows the hour of a clock time: "the 1st of july 10:13 a.m." is not 2010.
-- "until friday" no longer takes its time of day from a time in the next sentence.
-- Patterns are compiled once per config instead of again for every match, which makes parsing much faster on
-  Kotlin/Native (iOS, Linux, Windows).
-
-### Changed
-
-- A bare-hour end is the first such time after the start: "from 1 to 11" said in the morning is 13:00 to 23:00,
-  and "from 2 to 1" just after midnight is 02:00 to 13:00 (before: 11:00 or 01:00 the next day).
-- "noon" and "midnight" are exact: their minute is 0, not the reference minute, and `specifiedStart` includes
-  `MINUTE`.
-- A space no longer separates hours from minutes: "5 10pm" is not 5:10pm, so "january 5 10pm" is the 5th at
-  22:00. Use a colon ("5:10pm").
-
-## [0.2.0] - 2026-12-22
+## [0.2.0] - 2026-12-23
 
 This release reworks the public API and breaks source and binary compatibility with 0.1.x.
 See [Migrating from 0.1.x](#migrating-from-01x) below.
@@ -85,6 +56,12 @@ See [Migrating from 0.1.x](#migrating-from-01x) below.
 - Built with Kotlin 2.5.0, Android Gradle Plugin 9.5.3 and Gradle 9.9.4. The Android library uses the
   `com.android.kotlin.multiplatform.library` plugin, with `minSdk` 24 and `compileSdk` 37.
 - `kotlin.time.Instant` and `Clock` are stable, so no `@OptIn(ExperimentalTime::class)` is needed.
+- A bare-hour end is the first such time after the start: "from 1 to 11" said in the morning is 13:00 to 23:00,
+  and "from 2 to 1" just after midnight is 02:00 to 13:00 (before: 11:00 or 01:00 the next day).
+- "noon" and "midnight" are exact: their minute is 0, not the reference minute, and `specifiedStart` includes
+  `MINUTE`.
+- A space no longer separates hours from minutes: "5 10pm" is not 5:10pm, so "january 5 10pm" is the 5th at
+  22:00. Use a colon ("5:10pm").
 
 ### Removed
 
@@ -103,6 +80,23 @@ See [Migrating from 0.1.x](#migrating-from-01x) below.
   Tuesday but ended that Wednesday at 17:00. The end now moves with the start, so it ends Tuesday at 17:00, and
   "on friday from 10pm to 2am" ends early Saturday. This also fixes recurring ranges such as
   "every tuesday from 9am to 5pm".
+- Dates that don't exist are rejected instead of rolling into the next month: "feb 30", "31 june",
+  "04/31/2025" and "feb 29 2025" give no result (before: 2 March, 1 July, 1 May, 1 March). "the 31st" in a
+  30-day month gives no result unless a month comes with it ("july the 31st") or it recurs ("every 31st").
+- Hour 0 is midnight: "at 0" and "00:30" no longer resolve to noon and 12:30. "12:15" said just after midnight
+  is 00:15.
+- An end no longer comes before its start. "until 3" said at 20:30 ends at 03:00 the next day, "until morning"
+  said at noon ends the next morning, "until jan" said in June ends next January, and a clock end or duration
+  follows a date that moves the start ("to 11pm on july 4th", "from 3pm to 5pm tomorrow"). Ends that name their
+  year are kept as written.
+- Overlapping readings of ambiguous text are deduplicated: "5 may 6 may 7 may 8 may" gives one result, not 13,
+  and parse time no longer doubles with each overlapping date (24 of them took minutes; now milliseconds).
+  Partly overlapping alternatives ("2 jul 4th" as "2 jul" or "jul 4th") are still returned.
+- A rejected match no longer hides the text after it: "12/06 11:33 AM" now keeps its time.
+- A year after a month no longer swallows the hour of a clock time: "the 1st of july 10:13 a.m." is not 2010.
+- "until friday" no longer takes its time of day from a time in the next sentence.
+- Patterns are compiled once per config instead of again for every match, which makes parsing much faster on
+  Kotlin/Native (iOS, Linux, Windows).
 
 ### Migrating from 0.1.x
 
