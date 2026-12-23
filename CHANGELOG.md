@@ -7,12 +7,6 @@ breaking changes; a patch bump (0.x.y) never does.
 
 ## [Unreleased]
 
-### Fixed
-
-- "morning", "afternoon", "evening", "night" and "tonight" start on the hour: "tomorrow morning" said at 10:17 is 09:00,
-  not 09:17. `specifiedStart` still has only `HOUR`. With `preferFuture`, "in the morning" said at 09:17 is therefore
-  tomorrow's.
-
 ## [0.2.1] - 2026-12-23
 
 Adds an option to prefer future dates and fixes how ranges end. Kotlin code needs no changes, and anything compiled
@@ -41,6 +35,9 @@ against 0.2.0 keeps running. Java source that calls the `ENConfig` constructor h
   "at 9am and 2pm for 1 hour" both last an hour. Before, all of them shared the end of the last one named.
 - "the 3rd of this month" and "the 3rd of next month" are one result on that day, not "the 3rd" and "next month"
   separately. "the 31st of this month" said in June gives no result.
+- "morning", "afternoon", "evening", "night" and "tonight" start on the hour: "tomorrow morning" said at 10:17 is 09:00,
+  not 09:17. `specifiedStart` still has only `HOUR`. With `preferFuture`, "in the morning" said at 09:17 is therefore
+  tomorrow's.
 
 ## [0.2.0] - 2026-12-23
 
