@@ -39,6 +39,12 @@ internal data class ParsedDraft(
 
     /** The end's date was not written: its clock time ("3:30") had passed today, so it is tomorrow's. */
     val endDateFromClock: Boolean = false,
+
+    /** Dates said to be in "this week", "this month" or "this year": a start on one of them never leaves that unit. */
+    val windows: Map<LocalDate, TimeUnit> = emptyMap(),
+
+    /** The fields of [tagsTimeStart] that say when a start comes round again. */
+    val movingFields: Set<TimeUnit> = tagsTimeStart,
 ) {
     /** [tagsTimeEnd] without a date that only came from a clock time. */
     val writtenEndFields: Set<TimeUnit> get() = if (endDateFromClock) tagsTimeEnd - dateFields else tagsTimeEnd
@@ -124,23 +130,28 @@ private fun clockEndAfter(start: LocalDateTime, end: LocalDateTime): LocalDateTi
  * month, a weekday every week, and a time of day every day. A month without a day has passed once it is over,
  * so a weekday in it ("wednesday in june") first moves to a later week of that month.
  * A range of days ("from the 3rd to the 31st") goes to the first month that has both.
- * Nothing moves if the start or a written end names its year, or for a start on one of the [pinnedDates].
+ * Nothing moves if the start or a written end names its year, or for a start on one of the [pinnedDates],
+ * and a start in one of the [windows] stays put if its next occurrence is outside it.
  *
  * An end given as a length or a time of day moves with the start. One that names a date is left for
  * [withEndAfterStart], which finds that date's next occurrence after the new start.
  */
 internal fun ParsedDraft.preferringFuture(config: Config): ParsedDraft {
-    if (TimeUnit.YEAR in tagsTimeStart || (TimeUnit.YEAR in writtenEndFields && duration == null)) return this
+    if (TimeUnit.YEAR in movingFields || (TimeUnit.YEAR in writtenEndFields && duration == null)) return this
     val period = when {
-        TimeUnit.MONTH in tagsTimeStart -> DateTimeUnit.YEAR
-        TimeUnit.DAY in tagsTimeStart -> DateTimeUnit.MONTH
-        TimeUnit.WEEK in tagsTimeStart -> DateTimeUnit.WEEK
-        TimeUnit.HOUR in tagsTimeStart || TimeUnit.MINUTE in tagsTimeStart -> DateTimeUnit.DAY
+        TimeUnit.MONTH in movingFields -> DateTimeUnit.YEAR
+        TimeUnit.DAY in movingFields -> DateTimeUnit.MONTH
+        TimeUnit.WEEK in movingFields -> DateTimeUnit.WEEK
+        TimeUnit.HOUR in movingFields || TimeUnit.MINUTE in movingFields -> DateTimeUnit.DAY
         else -> return this
     }
 
     val now = config.nowZeroed()
-    val starts = startTime.map { if (it.date in pinnedDates) it else nextOccurrence(it, now, period) }
+    val starts = startTime.map {
+        val next = if (it.date in pinnedDates) it else nextOccurrence(it, now, period)
+        val window = windows[it.date]
+        if (window == null || sameUnit(next.date, now.date, window)) next else it
+    }
     val moved = copy(startTime = starts)
     val first = starts.minOrNull() ?: return this
     val end = endTime ?: return moved
@@ -152,10 +163,17 @@ internal fun ParsedDraft.preferringFuture(config: Config): ParsedDraft {
     return if (writtenEndFields.none { it in dateFields }) moved.copy(endTime = clockEndAfter(first, end)) else moved
 }
 
+/** Whether [a] and [b] are in the same week (from Monday), month or year. */
+internal fun sameUnit(a: LocalDate, b: LocalDate, unit: TimeUnit): Boolean = when (unit) {
+    TimeUnit.WEEK -> a.minus(a.dayOfWeek.ordinal, DateTimeUnit.DAY) == b.minus(b.dayOfWeek.ordinal, DateTimeUnit.DAY)
+    TimeUnit.MONTH -> a.year == b.year && a.month == b.month
+    else -> a.year == b.year
+}
+
 private fun ParsedDraft.nextOccurrence(start: LocalDateTime, now: LocalDateTime, period: DateTimeUnit.DateBased): LocalDateTime {
-    val dayNamed = TimeUnit.DAY in tagsTimeStart
-    val monthOnly = TimeUnit.MONTH in tagsTimeStart && !dayNamed
-    val weekdayWithDate = TimeUnit.WEEK in tagsTimeStart && period != DateTimeUnit.WEEK
+    val dayNamed = TimeUnit.DAY in movingFields
+    val monthOnly = TimeUnit.MONTH in movingFields && !dayNamed
+    val weekdayWithDate = TimeUnit.WEEK in movingFields && period != DateTimeUnit.WEEK
     if (monthOnly && weekdayWithDate && start < now) {
         val thisMonth = (1..LIMIT).map { start.copy(date = start.date.plus(it, DateTimeUnit.WEEK)) }
             .firstOrNull { it >= now && it.year == start.year && it.month == start.month }
@@ -186,7 +204,7 @@ private fun ParsedDraft.nextOccurrence(start: LocalDateTime, now: LocalDateTime,
 /** The end's day, if this is a single range that names nothing but days of the month and stays within one month. */
 private fun ParsedDraft.lastDayOfDayRange(start: LocalDateTime): Int? {
     if (repeatTag != null || duration != null) return null
-    if (tagsTimeStart.filter { it in dateFields } != listOf(TimeUnit.DAY)) return null
+    if (movingFields.filter { it in dateFields } != listOf(TimeUnit.DAY)) return null
     if (writtenEndFields.filter { it in dateFields } != listOf(TimeUnit.DAY)) return null
     return endTime?.day?.takeIf { it >= start.day }
 }

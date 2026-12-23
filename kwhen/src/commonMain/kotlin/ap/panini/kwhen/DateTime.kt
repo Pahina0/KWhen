@@ -43,6 +43,9 @@ internal data class DateTime(
     /** The date is relative to now ("yesterday", "this morning"), so it stays put even if it has passed. */
     val pinned: Boolean = false,
 
+    /** "this week", "this month" or "this year" was said: the date may move, but not out of that unit. */
+    val within: TimeUnit? = null,
+
     /** How long the expression lasts, if its end was given that way ("for 2 hours"). */
     val duration: Pair<Double, TimeUnit>? = null,
 
@@ -231,6 +234,7 @@ internal data class DateTime(
             endDateFromClock = clockEnd,
             endOnDial = onDial,
             pinned = pinned || other.pinned,
+            within = listOfNotNull(within, other.within).minOrNull(),
             duration = durationWith(other) ?: other.durationWith(this),
             startTime = mergedStartTime,
             endTime = finalEndTime,

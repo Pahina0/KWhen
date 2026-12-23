@@ -14,6 +14,7 @@ breaking changes; a patch bump (0.x.y) never does.
   and "7am" to tomorrow. Ranges and recurrences move with their start. Relative words ("yesterday", "this morning")
   and dates with a year stay as written. "the 31st" in a 30-day month is the next month's instead of no result.
   "friday the 13th" is the next date that is both, and "from the 3rd to the 31st" goes to the first month that has both days.
+  "this week", "this month" and "this year" limit a move: "every day at 7am this week" begins tomorrow, if that is this week.
   It is off by default, so results don't change unless you turn it on. Also readable as `Config.preferFuture`.
 
 ### Changed

@@ -48,11 +48,14 @@ internal class ENBegin(override val config: ENConfig) : MergerWhitespaceTrimmed(
         }
 
         if (prefixTrimmed == "this" && left.generalTimeTag != null) {
+            // "every day at 7am this week" can still move to tomorrow; "this day" can't move at all
+            val hasRoom = left.generalTimeTag >= TimeUnit.WEEK
             return left.copy(
                 tagsTimeStart = left.tagsTimeStart + left.generalTimeTag,
                 generalTimeTag = null,
                 generalNumber = null,
-                pinned = true,
+                pinned = !hasRoom,
+                within = left.generalTimeTag.takeIf { hasRoom },
             )
         }
 

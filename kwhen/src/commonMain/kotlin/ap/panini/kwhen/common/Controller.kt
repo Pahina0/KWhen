@@ -222,6 +222,8 @@ internal abstract class Controller(open val config: Config) {
                         tagsTimeStart = date.tagsTimeStart + mergeTo.tagsTimeStart,
                         tagsTimeEnd = mergeTo.tagsTimeEnd + date.tagsTimeEnd,
                         pinnedDates = mergeTo.pinnedDates + date.pinnedDates(st),
+                        windows = mergeTo.windows + date.windows(st),
+                        movingFields = mergeTo.movingFields + date.movingFields(),
                         duration = if (mergeTo.endTime != null) mergeTo.duration else date.duration,
                         endDateFromClock = if (mergeTo.endTime != null) mergeTo.endDateFromClock else date.endDateFromClock,
                     )
@@ -253,7 +255,9 @@ internal abstract class Controller(open val config: Config) {
                         whole?.second,
                         date.pinnedDates(st),
                         date.duration,
-                        date.endDateFromClock)
+                        date.endDateFromClock,
+                        date.windows(st),
+                        date.movingFields())
                 }
             }
             val referenceDate = config.now().date
@@ -267,6 +271,16 @@ internal abstract class Controller(open val config: Config) {
 
     private fun DateTime.pinnedDates(starts: List<LocalDateTime>): Set<LocalDate> =
         if (pinned) starts.map { it.date }.toSet() else emptySet()
+
+    private fun DateTime.windows(starts: List<LocalDateTime>): Map<LocalDate, TimeUnit> =
+        if (within != null) starts.associate { it.date to within } else emptyMap()
+
+    /** The start fields without the unit of "this week", which limits a move rather than naming a date to move to. */
+    private fun DateTime.movingFields(): Set<TimeUnit> = when {
+        within == null -> tagsTimeStart
+        within == TimeUnit.WEEK && tagsDayOfWeek.isNotEmpty() -> tagsTimeStart
+        else -> tagsTimeStart - within
+    }
 
     private companion object {
         const val MAX_SPLITS = 6
@@ -285,12 +299,13 @@ internal abstract class Controller(open val config: Config) {
     private fun starts(date: DateTime): List<LocalDateTime> {
         if (date.tagsDayOfWeek.isEmpty()) return listOf(date.startTime)
 
-        val fields = date.tagsTimeStart
+        val fields = date.movingFields()
         val dayWritten = TimeUnit.DAY in fields && TimeUnit.MONTH !in fields && TimeUnit.YEAR !in fields &&
             !date.pinned && !date.startDateFromClock
         return date.tagsDayOfWeek.map {
             val both = if (config.preferFuture && dayWritten) nextWeekdayOnDay(date.startTime, it) else null
-            both ?: dayOfWeek(date.startTime, it)
+            both?.takeIf { b -> date.within == null || sameUnit(b.date, config.now().date, date.within) }
+                ?: dayOfWeek(date.startTime, it)
         }
     }
 

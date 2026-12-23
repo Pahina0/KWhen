@@ -81,7 +81,7 @@ flowchart TD
 * Drops orphaned numeric tokens that have no time units, tags, or recurrence markers (`points == 0` or empty tags).
 * Maps relative days of the week (`tagsDayOfWeek`) forward to the nearest corresponding date from reference time.
 * Normalizes recurring interval calculations (`TimeUnit.unPartial(...)`).
-* With `config.preferFuture`, moves starts that have passed to their next occurrence (`ParsedDraft.preferringFuture`). Tokens whose date is relative to now must set `DateTime.pinned` so that they stay put.
+* With `config.preferFuture`, moves starts that have passed to their next occurrence (`ParsedDraft.preferringFuture`). Tokens whose date is relative to now must set `DateTime.pinned` so that they stay put. "this week/month/year" sets `DateTime.within` instead: the start may move, but not out of that unit.
 * Assembles `ParsedDraft`s and converts them to the immutable public [`Parsed`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/Parsed.kt) models and sorts them by text position.
 
 ---

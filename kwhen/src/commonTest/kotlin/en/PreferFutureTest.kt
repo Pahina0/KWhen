@@ -353,4 +353,28 @@ class PreferFutureTest {
         // no Wednesday is left in June 2025
         future(at(2025, 6, 25)).assertSingle("wednesday in june at 7am") { start(at(2026, 6, 24, 7)) }
     }
+
+    @Test
+    fun thisWeekMonthOrYearLimitsHowFarAStartMoves() {
+        // the whole expression used to stay put, so these began at 7am today, five hours ago
+        for (text in listOf("every day at 7am this week", "daily at 7am this week")) {
+            parser.assertSingle(text) {
+                text(text); range(text.indices)
+                start(at(2025, 6, 12, 7)); end(null)
+                specifiedStart(WEEK, HOUR, MINUTE); specifiedEnd(); recurrence(DAY)
+            }
+        }
+        parser.assertSingle("wednesday at 7am this month") { start(at(2025, 6, 18, 7)); specifiedStart(WEEK, MONTH, HOUR, MINUTE) }
+        parser.assertSingle("the 3rd this year") { start(at(2025, 7, 3)); specifiedStart(DAY, YEAR) }
+
+        future(at(2026, 1, 20)).assertSingle("friday the 13th this year") { start(at(2026, 2, 13)) }
+
+        // the next occurrence would leave the week, month or year
+        future(at(2025, 6, 15)).assertSingle("friday the 13th this month") { start(at(2025, 6, 13)) }
+        parser.assertSingle("the 3rd this month") { start(at(2025, 6, 3)); specifiedStart(DAY, MONTH) }
+        parser.assertSingle("june 5 this year") { start(at(2025, 6, 5)) }
+        future(at(2025, 6, 15)).assertSingle("every day at 7am this week") { start(at(2025, 6, 15, 7)) } // a Sunday
+        future(at(2025, 6, 30)).assertSingle("7am this month") { start(at(2025, 6, 30, 7)) }
+        for (text in listOf("this week", "this month", "this year")) parser.assertSingle(text) { start(noon) }
+    }
 }
