@@ -7,6 +7,12 @@ breaking changes; a patch bump (0.x.y) never does.
 
 ## [Unreleased]
 
+### Fixed
+
+- "morning", "afternoon", "evening", "night" and "tonight" start on the hour: "tomorrow morning" said at 10:17 is 09:00,
+  not 09:17. `specifiedStart` still has only `HOUR`. With `preferFuture`, "in the morning" said at 09:17 is therefore
+  tomorrow's.
+
 ## [0.2.1] - 2026-12-23
 
 Adds an option to prefer future dates and fixes how ranges end. Kotlin code needs no changes, and anything compiled

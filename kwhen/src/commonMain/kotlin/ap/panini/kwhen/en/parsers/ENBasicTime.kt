@@ -22,7 +22,7 @@ internal class ENBasicTime(override val config: ENConfig) : ParserByWord(config)
         when (match.groupValues.first().lowercase()) {
             "evening", "eve" -> date = date.run {
                 copy(
-                    startTime = startTime.copy(hour = config.evening),
+                    startTime = startTime.copy(hour = config.evening, minute = 0),
                     tagsTimeStart = tagsTimeStart + TimeUnit.HOUR
                 )
             }
@@ -30,28 +30,28 @@ internal class ENBasicTime(override val config: ENConfig) : ParserByWord(config)
 
             "morning", "morn" -> date = date.run {
                 copy(
-                    startTime = startTime.copy(hour = config.morning),
+                    startTime = startTime.copy(hour = config.morning, minute = 0),
                     tagsTimeStart = tagsTimeStart + TimeUnit.HOUR
                 )
             }
 
             "afternoon", "aft", "arvo" -> date = date.run {
                 copy(
-                    startTime = startTime.copy(hour = config.afternoon),
+                    startTime = startTime.copy(hour = config.afternoon, minute = 0),
                     tagsTimeStart = tagsTimeStart + TimeUnit.HOUR
                 )
             }
 
             "night" -> date = date.run {
                 copy(
-                    startTime = startTime.copy(hour = config.night),
+                    startTime = startTime.copy(hour = config.night, minute = 0),
                     tagsTimeStart = tagsTimeStart + TimeUnit.HOUR
                 )
             }
 
             "tonight", "tonite", "2nite", "2night", "tn" -> date = date.run {
                 copy(
-                    startTime = startTime.copy(hour = config.night),
+                    startTime = startTime.copy(hour = config.night, minute = 0),
                     tagsTimeStart = tagsTimeStart + TimeUnit.HOUR + TimeUnit.DAY,
                     pinned = true
                 )
@@ -59,7 +59,7 @@ internal class ENBasicTime(override val config: ENConfig) : ParserByWord(config)
 
             "midnight", "midnite" -> date = date.run {
                 copy(
-                    // exact times, unlike "morning": the minute is part of what was said
+                    // exact times: unlike in "morning", the minute is part of what was said, so it is tagged
                     startTime = startTime.copy(hour = 24, minute = 0),
                     tagsTimeStart = tagsTimeStart + TimeUnit.HOUR + TimeUnit.MINUTE
                 )

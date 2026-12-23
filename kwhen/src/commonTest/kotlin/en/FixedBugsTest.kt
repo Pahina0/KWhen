@@ -83,6 +83,36 @@ class FixedBugsTest {
     }
 
     @Test
+    fun wordsForATimeOfDayStartOnTheHour() {
+        // used to keep the reference minute: "tomorrow morning" said at 10:17 gave 09:17
+        val now = LocalDateTime(2025, 6, 11, 10, 17)
+        val parser = parserAt(now)
+        fun at(day: Int, hour: Int, minute: Int = 0) = LocalDateTime(2025, 6, day, hour, minute)
+
+        for ((word, hour) in listOf("morning" to 9, "afternoon" to 15, "evening" to 18, "night" to 20)) {
+            parser.assertSingle("gym $word") { text(word); start(at(11, hour)); specifiedStart(HOUR); noRecurrence() }
+            parser.assertSingle("gym tomorrow $word") { start(at(12, hour)); specifiedStart(DAY, HOUR) }
+            parser.assertSingle("$word tomorrow") { start(at(12, hour)); specifiedStart(DAY, HOUR) }
+            parser.assertSingle("gym friday $word") { start(at(13, hour)); specifiedStart(WEEK, HOUR) }
+            parser.assertSingle("gym june 20 in the $word") { start(at(20, hour)); specifiedStart(MONTH, DAY, HOUR) }
+            parser.assertSingle("in the $word on june 20") { start(at(20, hour)); specifiedStart(MONTH, DAY, HOUR) }
+            parser.assertSingle("closed until $word") { start(now); end(at(if (hour < 10) 12 else 11, hour)); specifiedEnd(HOUR) }
+        }
+        parser.assertSingle("gym tonight") { start(at(11, 20)); specifiedStart(DAY, HOUR) }
+        parser.assertSingle("gym every morning") { start(at(11, 9)); specifiedStart(HOUR) }
+        parser.assertSingle("open from morning to evening") { start(at(11, 9)); end(at(11, 18)) }
+        parser.assertSingle("open tomorrow from morning to evening") { start(at(12, 9)); end(at(12, 18)) }
+
+        // a written minute still wins, and an offset in hours still counts from now
+        parser.assertSingle("tomorrow at 8:30 in the morning") { start(at(12, 8, 30)); specifiedStart(DAY, HOUR, MINUTE) }
+        parser.assertSingle("in the morning at 8:30 tomorrow") { start(at(12, 8, 30)) }
+        parser.assertSingle("in 3 hours") { start(at(11, 13, 17)) }
+
+        // 09:00 has passed at 09:17
+        parserAt(at(11, 9, 17), en(preferFuture = true)).assertSingle("in the morning") { start(at(12, 9)) }
+    }
+
+    @Test
     fun anEndNeverComesBeforeItsStart() {
         // "until 3" at 20:30 used to end at 03:00 that morning
         evening.assertSingle("busy until 3") {
