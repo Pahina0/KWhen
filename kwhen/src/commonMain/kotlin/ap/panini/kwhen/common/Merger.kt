@@ -24,12 +24,12 @@ internal abstract class Merger(open val config: Config) {
     /**
      * the pattern that is overwritten for matching prefix
      * */
-    protected open val prefixMatchPattern: Regex = "[\\s\\S]*".toRegex()
+    protected open val prefixMatchPattern: Regex get() = ANYTHING
 
     /**
      * the pattern that is overwritten for matching between two times
      * */
-    protected open val betweenMatchPattern: Regex = "[\\s\\S]*".toRegex()
+    protected open val betweenMatchPattern: Regex get() = ANYTHING
 
     open val mergePrefixWithLeft = false
     open val mergeRightWithLeft: BetweenMergeOption = BetweenMergeOption.NO_MERGE
@@ -80,4 +80,7 @@ internal abstract class Merger(open val config: Config) {
         PREFIX_MERGE
     }
 
+    private companion object {
+        val ANYTHING = "[\\s\\S]*".toRegex()
+    }
 }

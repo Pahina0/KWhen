@@ -1,6 +1,7 @@
 package ap.panini.kwhen.configs
 
 import ap.panini.kwhen.common.Controller
+import ap.panini.kwhen.common.PatternCache
 import ap.panini.kwhen.en.ENController
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
@@ -26,6 +27,7 @@ public class ENConfig private constructor(
     public val useEuropeanDate: Boolean,
     timeZone: TimeZone,
     reference: Instant?,
+    internal override val patterns: PatternCache,
 ) : Config(timeZone, reference) {
 
     /**
@@ -39,12 +41,12 @@ public class ENConfig private constructor(
         use24: Boolean = false,
         useEuropeanDate: Boolean = false,
         timeZone: TimeZone = TimeZoneContext.System.currentTimeZone(),
-    ) : this(morning, afternoon, evening, night, use24, useEuropeanDate, timeZone, null)
+    ) : this(morning, afternoon, evening, night, use24, useEuropeanDate, timeZone, null, PatternCache())
 
     override fun instance(): Controller = ENController(this)
 
     override fun withReference(now: Instant): ENConfig =
-        ENConfig(morning, afternoon, evening, night, use24, useEuropeanDate, timeZone, now)
+        ENConfig(morning, afternoon, evening, night, use24, useEuropeanDate, timeZone, now, patterns)
 
     override fun equals(other: Any?): Boolean =
         this === other || (other is ENConfig &&

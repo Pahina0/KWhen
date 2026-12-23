@@ -24,6 +24,8 @@ breaking changes; a patch bump (0.x.y) never does.
 - A rejected match no longer hides the text after it: "12/06 11:33 AM" now keeps its time.
 - A year after a month no longer swallows the hour of a clock time: "the 1st of july 10:13 a.m." is not 2010.
 - "until friday" no longer takes its time of day from a time in the next sentence.
+- Patterns are compiled once per config instead of again for every match, which makes parsing much faster on
+  Kotlin/Native (iOS, Linux, Windows).
 
 ### Changed
 
