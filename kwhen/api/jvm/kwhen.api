@@ -60,6 +60,8 @@ public abstract class ap/panini/kwhen/configs/Config {
 }
 
 public final class ap/panini/kwhen/configs/ENConfig : ap/panini/kwhen/configs/Config {
+	public synthetic fun <init> (IIIIZZLkotlinx/datetime/TimeZone;)V
+	public synthetic fun <init> (IIIIZZLkotlinx/datetime/TimeZone;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (IIIIZZLkotlinx/datetime/TimeZone;Z)V
 	public synthetic fun <init> (IIIIZZLkotlinx/datetime/TimeZone;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
