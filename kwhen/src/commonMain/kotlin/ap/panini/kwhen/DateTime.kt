@@ -7,6 +7,7 @@ import ap.panini.kwhen.util.mergeTime
 import ap.panini.kwhen.util.nextClockReading
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.number
 import kotlinx.datetime.plus
 
 
@@ -185,7 +186,13 @@ internal data class DateTime(
             mergedStartTime = base.mergeTime(startTime, thisTimeTags).mergeTime(other.startTime, other.tagsTimeStart)
             mergedTagsTimeStart = thisTimeTags + other.tagsTimeStart
         } else {
-            mergedStartTime = startTime.mergeTime(other.startTime, other.tagsTimeStart)
+            // "monthly on the 31st" in a 30-day month: as above, unless this side names the month itself
+            val base = if (other.dayNeedsMonth && TimeUnit.MONTH !in tagsTimeStart) {
+                startTime.copy(year = other.startTime.year, monthNumber = other.startTime.month.number)
+            } else {
+                startTime
+            }
+            mergedStartTime = base.mergeTime(other.startTime, other.tagsTimeStart)
             mergedTagsTimeStart = tagsTimeStart + other.tagsTimeStart
         }
 

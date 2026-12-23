@@ -10,6 +10,7 @@ import ap.panini.kwhen.testing.Anchors
 import ap.panini.kwhen.testing.assertNone
 import ap.panini.kwhen.testing.assertSingle
 import ap.panini.kwhen.testing.assertTexts
+import ap.panini.kwhen.testing.en
 import ap.panini.kwhen.testing.expectAt
 import ap.panini.kwhen.testing.parserAt
 import kotlinx.datetime.LocalDateTime
@@ -232,5 +233,23 @@ class FixedBugsTest {
             )
             specifiedEnd(HOUR)
         }
+    }
+
+    @Test
+    fun aDayThisMonthLacksKeepsItsOwnMonthAfterOtherWords() {
+        // June has 30 days: these used to overflow to 1 July
+        for (parser in listOf(noon, parserAt(LocalDateTime(2025, 6, 11, 12, 0), en(preferFuture = true)))) {
+            for (text in listOf("monthly on the 31st", "every month on the 31st")) {
+                parser.assertSingle("pay $text") {
+                    text(text); range(4 until 4 + text.length)
+                    start(LocalDateTime(2025, 7, 31, 12, 0)); end(null)
+                    specifiedStart(DAY); specifiedEnd(); recurrence(MONTH)
+                }
+            }
+        }
+        parserAt(LocalDateTime(2025, 6, 11, 12, 0), en(preferFuture = true)).assertSingle("for 3 days on the 31st") {
+            start(LocalDateTime(2025, 7, 31, 12, 0)); end(LocalDateTime(2025, 8, 3, 12, 0)); specifiedStart(DAY)
+        }
+        noon.assertNone("for 3 days on the 31st")
     }
 }
