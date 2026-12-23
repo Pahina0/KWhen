@@ -264,4 +264,20 @@ class PreferFutureTest {
         parser.assertSingle("every day at 7am until june 11") { start(at(2025, 6, 12, 7)); end(at(2026, 6, 11)); recurrence(DAY) }
         parser.assertSingle("every day at 7am until june 15") { start(at(2025, 6, 12, 7)); end(at(2025, 6, 15)) }
     }
+
+    @Test
+    fun aRangeOfDaysNeedsAMonthThatHasBoth() {
+        // the end used to be cut to the last day of a shorter month: 3-30 June, and 28 February to 28 February
+        future(at(2025, 5, 11)).assertSingle("from the 3rd to the 31st") {
+            text("from the 3rd to the 31st"); range(0..23)
+            start(at(2025, 7, 3)); end(at(2025, 7, 31))
+            specifiedStart(DAY); specifiedEnd(DAY); noRecurrence()
+        }
+        future(at(2025, 1, 30)).assertSingle("from the 28th to the 31st") { start(at(2025, 3, 28)); end(at(2025, 3, 31)) }
+        // the 28th hasn't passed, but June has no 31st
+        parser.assertSingle("from the 28th to the 31st") { start(at(2025, 7, 28)); end(at(2025, 7, 31)) }
+        parser.assertSingle("from the 20th to the 5th") { start(at(2025, 6, 20)); end(at(2025, 7, 5)) }
+        // a recurrence still begins at its first occurrence
+        future(at(2025, 5, 11)).assertSingle("every 3rd until the 31st") { start(at(2025, 6, 3)); end(at(2025, 7, 31)) }
+    }
 }

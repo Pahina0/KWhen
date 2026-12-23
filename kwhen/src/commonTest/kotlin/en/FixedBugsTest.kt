@@ -200,4 +200,17 @@ class FixedBugsTest {
             )
         }
     }
+
+    @Test
+    fun anEndDayIsNeverCutToAShorterMonth() {
+        // "the 31st" after 3 June used to be 30 June
+        parserAt(LocalDateTime(2025, 5, 11, 12, 0)).assertSingle("from june 3 to the 31st") {
+            text("from june 3 to the 31st"); range(0..22)
+            start(LocalDateTime(2025, 6, 3, 12, 0)); end(LocalDateTime(2025, 7, 31, 12, 0))
+            specifiedStart(MONTH, DAY); specifiedEnd(DAY); noRecurrence()
+        }
+        parserAt(LocalDateTime(2024, 6, 11, 12, 0)).assertSingle("july 1 until feb 29") {
+            start(LocalDateTime(2024, 7, 1, 12, 0)); end(LocalDateTime(2028, 2, 29, 12, 0))
+        }
+    }
 }

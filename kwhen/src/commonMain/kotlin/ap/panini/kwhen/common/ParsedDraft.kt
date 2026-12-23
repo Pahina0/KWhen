@@ -6,6 +6,7 @@ import ap.panini.kwhen.Recurrence
 import ap.panini.kwhen.TimeUnit
 import ap.panini.kwhen.configs.Config
 import ap.panini.kwhen.util.copy
+import ap.panini.kwhen.util.daysInMonth
 import ap.panini.kwhen.util.getDateTimeWithGeneral
 import ap.panini.kwhen.util.resolveDayOfWeek
 import kotlinx.datetime.DateTimeUnit
@@ -13,6 +14,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.minus
+import kotlinx.datetime.number
 import kotlinx.datetime.plus
 
 /**
@@ -111,6 +113,7 @@ private fun clockEndAfter(start: LocalDateTime, end: LocalDateTime): LocalDateTi
  *
  * The largest field the text names says how far that is: a month comes round every year, a day of the month every
  * month, a weekday every week, and a time of day every day. A month without a day has passed once it is over.
+ * A range of days ("from the 3rd to the 31st") goes to the first month that has both.
  * Nothing moves if the start or a written end names its year, or for a start on one of the [pinnedDates].
  *
  * An end given as a length or a time of day moves with the start. One that names a date is left for
@@ -145,18 +148,21 @@ internal fun ParsedDraft.preferringFuture(config: Config): ParsedDraft {
 private fun ParsedDraft.nextOccurrence(start: LocalDateTime, now: LocalDateTime, period: DateTimeUnit.DateBased): LocalDateTime {
     val dayNamed = TimeUnit.DAY in tagsTimeStart
     val monthOnly = TimeUnit.MONTH in tagsTimeStart && !dayNamed
+    val lastDay = lastDayOfDayRange(start)
+    val monthTooShort = !hasDay(start.date, lastDay)
     val passed = if (monthOnly) {
         start.year * 12 + start.month.ordinal < now.year * 12 + now.month.ordinal
     } else {
         start < now
     }
-    if (!passed) return start
+    if (!passed && !monthTooShort) return start
 
     val weekdayWithDate = TimeUnit.WEEK in tagsTimeStart && period != DateTimeUnit.WEEK
 
     for (n in 1..LIMIT) {
         var date = start.date.plus(n, period)
         if (dayNamed && date.day != start.day) continue // no 31st in this month, no 29 February in this year
+        if (!hasDay(date, lastDay)) continue
         if (weekdayWithDate) {
             while (date.dayOfWeek != start.dayOfWeek) date = date.minus(1, DateTimeUnit.DAY)
         }
@@ -165,6 +171,16 @@ private fun ParsedDraft.nextOccurrence(start: LocalDateTime, now: LocalDateTime,
     }
     return start
 }
+
+/** The end's day, if this is a single range that names nothing but days of the month and stays within one month. */
+private fun ParsedDraft.lastDayOfDayRange(start: LocalDateTime): Int? {
+    if (repeatTag != null || duration != null) return null
+    if (tagsTimeStart.filter { it in dateFields } != listOf(TimeUnit.DAY)) return null
+    if (writtenEndFields.filter { it in dateFields } != listOf(TimeUnit.DAY)) return null
+    return endTime?.day?.takeIf { it >= start.day }
+}
+
+private fun hasDay(date: LocalDate, day: Int?): Boolean = day == null || day <= daysInMonth(date.year, date.month.number)
 
 /**
  * This draft with its end moved to the first matching moment that doesn't come before its earliest start.
@@ -177,7 +193,8 @@ private fun ParsedDraft.nextOccurrence(start: LocalDateTime, now: LocalDateTime,
  * - a day of the month moves a month at a time
  * - a clock time or a duration moves with the start's date (keeping any whole days it spans), then a day at a time
  *
- * An end that names its year is left as written.
+ * A month or year without the named day is skipped, so "the 31st" is never the 30th. An end that names its year is
+ * left as written.
  */
 internal fun ParsedDraft.withEndAfterStart(referenceDate: LocalDate): ParsedDraft {
     val end = endTime ?: return this
@@ -190,7 +207,8 @@ internal fun rollEndForward(end: LocalDateTime, start: LocalDateTime, endFields:
     if (end >= start || TimeUnit.YEAR in endFields) return end
 
     fun firstNotBefore(from: Int = 1, step: (Int) -> LocalDateTime): LocalDateTime =
-        (from..from + LIMIT).asSequence().map(step).firstOrNull { it >= start } ?: end
+        (from..from + LIMIT).asSequence().map(step)
+            .firstOrNull { it >= start && (TimeUnit.DAY !in endFields || it.day == end.day) } ?: end
 
     // no earlier step can reach the start, however far away it is
     val years = start.year - end.year
