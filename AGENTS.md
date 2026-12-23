@@ -72,6 +72,7 @@ flowchart TD
 * Special semantic mergers:
   * `MergerGeneralTags`: Combines standalone quantities (e.g., `"3"`) with units (e.g., `"hours"`).
   * `ENBegin`: Processes preposition prefixes (`"starting from"`, `"at"`, `"on"`, `"next"`).
+  * `ENOfMonth`: Puts a day into a relative month (`"the 3rd"` + `"of"` + `"next month"`).
   * `ENEnd`: Handles range bounds (`"to"`, `"until"`, `"ends"`, `"for"`).
   * `ENRepeat`: Resolves recurrence indicators (`"every"`, `"every other"`).
   * `MergerConsecutive`: Unifies consecutive non-conflicting temporal markers (e.g., `"tomorrow"` + `"at 5pm"`).
@@ -81,7 +82,7 @@ flowchart TD
 * Drops orphaned numeric tokens that have no time units, tags, or recurrence markers (`points == 0` or empty tags).
 * Maps relative days of the week (`tagsDayOfWeek`) forward to the nearest corresponding date from reference time.
 * Normalizes recurring interval calculations (`TimeUnit.unPartial(...)`).
-* With `config.preferFuture`, moves starts that have passed to their next occurrence (`ParsedDraft.preferringFuture`). Tokens whose date is relative to now must set `DateTime.pinned` so that they stay put.
+* With `config.preferFuture`, moves starts that have passed to their next occurrence (`ParsedDraft.preferringFuture`). Tokens whose date is relative to now must set `DateTime.pinned` so that they stay put. "this week/month/year" sets `DateTime.within` instead: the start may move, but not out of that unit.
 * Assembles `ParsedDraft`s and converts them to the immutable public [`Parsed`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/Parsed.kt) models and sorts them by text position.
 
 ---
@@ -152,7 +153,7 @@ kwhen/
 │       │   │   ├── Constants.kt   # English dictionaries (months, weekdays, amounts, ordinals)
 │       │   │   ├── ENController.kt# English pipeline wiring
 │       │   │   ├── parsers/       # ENBasicDate, ENBasicTime, ENDayOfWeek, ENMonthDayYear, ...
-│       │   │   └── mergers/       # ENBegin, ENEnd, ENRepeat, ENList
+│       │   │   └── mergers/       # ENBegin, ENOfMonth, ENEnd, ENRepeat, ENList
 │       │   └── util/
 │       │       └── Util.kt        # LocalDateTime copy/merge/general math utilities
 │       └── commonTest/kotlin/

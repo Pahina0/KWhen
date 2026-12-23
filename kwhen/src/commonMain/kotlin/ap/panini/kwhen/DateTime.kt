@@ -2,11 +2,13 @@ package ap.panini.kwhen
 
 import ap.panini.kwhen.configs.Config
 import ap.panini.kwhen.util.copy
+import ap.panini.kwhen.util.daysInMonth
 import ap.panini.kwhen.util.getDateTimeWithGeneral
 import ap.panini.kwhen.util.mergeTime
 import ap.panini.kwhen.util.nextClockReading
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.number
 import kotlinx.datetime.plus
 
 
@@ -36,14 +38,26 @@ internal data class DateTime(
     /** A day of the month ("the 31st") that the reference month lacks; it needs a month word to mean a date. */
     val dayNeedsMonth: Boolean = false,
 
+    /** The text gives that day a month that lacks it ("until june the 31st"), so no other month will do. */
+    val noSuchDate: Boolean = false,
+
     /** The end is a bare hour on a 12-hour dial ("to 5"): it is the first such reading after the start. */
     val endOnDial: Boolean = false,
 
     /** The date is relative to now ("yesterday", "this morning"), so it stays put even if it has passed. */
     val pinned: Boolean = false,
 
+    /** "this week", "this month" or "this year" was said: the date may move, but not out of that unit. */
+    val within: TimeUnit? = null,
+
     /** How long the expression lasts, if its end was given that way ("for 2 hours"). */
     val duration: Pair<Double, TimeUnit>? = null,
+
+    /** The start's date was not written: its clock time ("3:30") had passed today, so it is tomorrow's. */
+    val startDateFromClock: Boolean = false,
+
+    /** Like [startDateFromClock], for the end. */
+    val endDateFromClock: Boolean = false,
 ) : Comparable<DateTime> {
 
 
@@ -179,7 +193,13 @@ internal data class DateTime(
             mergedStartTime = base.mergeTime(startTime, thisTimeTags).mergeTime(other.startTime, other.tagsTimeStart)
             mergedTagsTimeStart = thisTimeTags + other.tagsTimeStart
         } else {
-            mergedStartTime = startTime.mergeTime(other.startTime, other.tagsTimeStart)
+            // "monthly on the 31st" in a 30-day month: as above, unless this side names the month itself
+            val base = if (other.dayNeedsMonth && TimeUnit.MONTH !in tagsTimeStart) {
+                startTime.copy(year = other.startTime.year, monthNumber = other.startTime.month.number)
+            } else {
+                startTime
+            }
+            mergedStartTime = base.mergeTime(other.startTime, other.tagsTimeStart)
             mergedTagsTimeStart = tagsTimeStart + other.tagsTimeStart
         }
 
@@ -204,11 +224,28 @@ internal data class DateTime(
         val needsMonth = flagged != null &&
             (TimeUnit.MONTH !in mergedTagsTimeStart || mergedStartTime.day != flagged.startTime.day)
 
+        // "until june" + "the 31st"
+        val bareEndMonth = endTime?.takeIf { TimeUnit.MONTH in tagsTimeEnd && TimeUnit.DAY !in tagsTimeEnd && tagsTimeStart.isEmpty() }
+        val endMonthTooShort = other.dayNeedsMonth && bareEndMonth != null &&
+            other.startTime.day > daysInMonth(bareEndMonth.year, bareEndMonth.month.number)
+
+        val dates = listOf(this, other).filter { TimeUnit.DAY in it.tagsTimeStart }
+        val clockStart = dates.isNotEmpty() && dates.all { it.startDateFromClock }
+
+        // a date that either end names outweighs one that only came from a clock time
+        val ends = listOf(this, other)
+        val clockEnd = ends.any { it.endDateFromClock } &&
+            ends.none { !it.endDateFromClock && it.tagsTimeEnd.any { tag -> tag >= TimeUnit.DAY } }
+
         return copy(
             dayNeedsMonth = needsMonth,
+            noSuchDate = noSuchDate || other.noSuchDate || endMonthTooShort,
+            startDateFromClock = clockStart,
+            endDateFromClock = clockEnd,
             endOnDial = onDial,
             pinned = pinned || other.pinned,
-            duration = duration ?: other.duration,
+            within = listOfNotNull(within, other.within).minOrNull(),
+            duration = durationWith(other) ?: other.durationWith(this),
             startTime = mergedStartTime,
             endTime = finalEndTime,
             tagsDayOfWeek = tagsDayOfWeek + other.tagsDayOfWeek,
@@ -220,6 +257,16 @@ internal data class DateTime(
             generalNumber = generalNumber ?: other.generalNumber,
             points = points + other.points
         )
+    }
+
+    /**
+     * [duration], unless [other] gives an end that replaces it. An end that is only a time of day still goes with a
+     * number of days ("for 2 days until 5pm"), but not with hours, and one that names a date leaves nothing to count.
+     */
+    private fun durationWith(other: DateTime): Pair<Double, TimeUnit>? {
+        val replaced = duration != null && other.endTime != null && other.duration == null &&
+            (duration.second < TimeUnit.DAY || other.tagsTimeEnd.any { it >= TimeUnit.DAY })
+        return if (replaced) null else duration
     }
 
 }

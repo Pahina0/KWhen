@@ -193,9 +193,11 @@ class PreferFutureTest {
 
     @Test
     fun combinationsNeverStartInThePastOrEndBeforeTheyStart() = collectFailures("prefer future") {
-        val dates = listOf("", "june 5", "july 4", "in may", "the 3rd", "the 31st", "wednesday", "monday", "friday the 13th", "monday in may")
+        val dates = listOf("", "june 5", "july 4", "in may", "the 3rd", "the 31st", "wednesday", "monday", "friday the 13th", "monday in may",
+            "june 5 and june 20", "wednesday and friday", "monday in june", "every day", "the 3rd of next month")
         val times = listOf("", "at 7am", "at 3", "in the morning", "at 10:30")
-        val ends = listOf("", "to 5pm", "to 9", "to noon", "for 3 hours", "for 2 weeks", "for 1 year", "until friday", "until june 8", "until the 5th")
+        val ends = listOf("", "to 5pm", "to 9", "to noon", "for 3 hours", "for 2 weeks", "for 1 year", "until friday", "until june 8", "until the 5th",
+            "until the 31st", "until june 20", "to 3:30", "for 3 days", "for 2 days until 5pm")
         for (anchor in listOf(noon, at(2024, 2, 29, 23, 30), at(2025, 12, 31, 23, 30), at(2025, 1, 31, 0, 0))) {
             val parser = future(anchor)
             for (d in dates) for (t in times) for (e in ends) {
@@ -217,5 +219,195 @@ class PreferFutureTest {
         // was 1 July, with or without preferFuture
         current.assertSingle("7am every 31st") { start(at(2025, 7, 31, 7)); recurrence(MONTH) }
         parser.assertSingle("7am every 31st") { start(at(2025, 7, 31, 7)); recurrence(MONTH) }
+    }
+
+    @Test
+    fun aSharedEndReachesAStartThatMovedAYear() {
+        // used to give up after eight months, ending on 25 June 2025, a year before the start
+        parser.assertSingle("june 5 and june 20 until the 25th") {
+            text("june 5 and june 20 until the 25th"); range(0..32)
+            occurrences(
+                at(2025, 6, 20) to at(2025, 6, 25),
+                at(2026, 6, 5) to at(2026, 6, 25),
+            )
+            specifiedStart(MONTH, DAY); specifiedEnd(DAY); noRecurrence()
+        }
+    }
+
+    @Test
+    fun aClockEndAfterMidnightDoesNotNameItsDate() {
+        // on 31 December "3:30" is next year's, but nobody wrote a year, so the range still moves
+        val newYearsEve = future(at(2025, 12, 31, 16))
+        newYearsEve.assertSingle("from 3pm to 3:30") {
+            text("from 3pm to 3:30"); range(0..15)
+            start(at(2026, 1, 1, 15)); end(at(2026, 1, 2, 3, 30))
+            specifiedStart(HOUR, MINUTE); noRecurrence()
+        }
+        newYearsEve.assertSingle("from 9am to 1:30") { start(at(2026, 1, 1, 9)); end(at(2026, 1, 2, 1, 30)) }
+        future(at(2025, 6, 11, 16)).assertSingle("wednesday and friday from 3pm to 3:30") {
+            occurrences(
+                at(2025, 6, 13, 15) to at(2025, 6, 14, 3, 30),
+                at(2025, 6, 18, 15) to at(2025, 6, 19, 3, 30),
+            )
+        }
+        newYearsEve.assertSingle("from 3pm to january 5 2026") { start(at(2025, 12, 31, 15)); end(at(2026, 1, 5, 16)) }
+    }
+
+    @Test
+    fun aWrittenEndDateKeepsItsDate() {
+        // the end used to move by the start's period: 8 July, 20 July, 19 June and 12 June
+        parser.assertSingle("from the 3rd until june 8") {
+            text("from the 3rd until june 8"); range(0..24)
+            start(at(2025, 7, 3)); end(at(2026, 6, 8))
+            specifiedStart(DAY); specifiedEnd(MONTH, DAY); noRecurrence()
+        }
+        parser.assertSingle("every 3rd until june 20") { start(at(2025, 7, 3)); end(at(2026, 6, 20)); recurrence(MONTH) }
+        parser.assertSingle("wednesday at 7am until the 12th") { start(at(2025, 6, 18, 7)); end(at(2025, 7, 12)) }
+        parser.assertSingle("every day at 7am until june 11") { start(at(2025, 6, 12, 7)); end(at(2026, 6, 11)); recurrence(DAY) }
+        parser.assertSingle("every day at 7am until june 15") { start(at(2025, 6, 12, 7)); end(at(2025, 6, 15)) }
+    }
+
+    @Test
+    fun aRangeOfDaysNeedsAMonthThatHasBoth() {
+        // the end used to be cut to the last day of a shorter month: 3-30 June, and 28 February to 28 February
+        future(at(2025, 5, 11)).assertSingle("from the 3rd to the 31st") {
+            text("from the 3rd to the 31st"); range(0..23)
+            start(at(2025, 7, 3)); end(at(2025, 7, 31))
+            specifiedStart(DAY); specifiedEnd(DAY); noRecurrence()
+        }
+        future(at(2025, 1, 30)).assertSingle("from the 28th to the 31st") { start(at(2025, 3, 28)); end(at(2025, 3, 31)) }
+        // the 28th hasn't passed, but June has no 31st
+        parser.assertSingle("from the 28th to the 31st") { start(at(2025, 7, 28)); end(at(2025, 7, 31)) }
+        parser.assertSingle("from the 20th to the 5th") { start(at(2025, 6, 20)); end(at(2025, 7, 5)) }
+        // a recurrence still begins at its first occurrence
+        future(at(2025, 5, 11)).assertSingle("every 3rd until the 31st") { start(at(2025, 6, 3)); end(at(2025, 7, 31)) }
+    }
+
+    @Test
+    fun aDurationAppliesToEachMovedStart() {
+        // Wednesday used to last 28 days
+        parser.assertSingle("wednesday and friday at 7am for 3 days") {
+            text("wednesday and friday at 7am for 3 days"); range(0..37)
+            occurrences(
+                at(2025, 6, 13, 7) to at(2025, 6, 16, 7),
+                at(2025, 6, 18, 7) to at(2025, 6, 21, 7),
+            )
+            specifiedStart(WEEK, HOUR, MINUTE); specifiedEnd(DAY); noRecurrence()
+        }
+        parser.assertSingle("june 5 and june 20 for 3 days") {
+            occurrences(at(2025, 6, 20) to at(2025, 6, 23), at(2026, 6, 5) to at(2026, 6, 8))
+        }
+    }
+
+    @Test
+    fun aWrittenEndOutlivesADurationWhenTheStartMoves() {
+        // used to end at 9am, two days after the start to the hour
+        parser.assertSingle("june 3 at 9am for 2 days until 5pm") {
+            text("june 3 at 9am for 2 days until 5pm"); range(0..33)
+            start(at(2026, 6, 3, 9)); end(at(2026, 6, 5, 17))
+            specifiedStart(MONTH, DAY, HOUR, MINUTE); specifiedEnd(DAY, HOUR, MINUTE); noRecurrence()
+        }
+        parser.assertSingle("wednesday at 7am for 2 days until 5pm") { start(at(2025, 6, 18, 7)); end(at(2025, 6, 20, 17)) }
+        parser.assertSingle("june 3 at 9am for 2 hours until 5pm") { start(at(2026, 6, 3, 9)); end(at(2026, 6, 3, 17)) }
+        parser.assertSingle("june 3 for 2 days until june 9") { start(at(2026, 6, 3)); end(at(2026, 6, 9)) }
+        parser.assertSingle("wednesday and friday at 7am for 2 days until 5pm") {
+            occurrences(
+                at(2025, 6, 13, 7) to at(2025, 6, 15, 17),
+                at(2025, 6, 18, 7) to at(2025, 6, 20, 17),
+            )
+        }
+    }
+
+    @Test
+    fun aWeekdayAndDayIsTheNextDateThatIsBoth() {
+        // used to walk back from a month later to the nearest such weekday: Friday 11 July
+        future(at(2025, 6, 15)).assertSingle("friday the 13th") {
+            text("friday the 13th"); range(0..14)
+            start(at(2026, 2, 13)); end(null)
+            specifiedStart(WEEK, DAY); specifiedEnd(); noRecurrence()
+        }
+        future(at(2025, 6, 15)).assertSingle("sunday the 1st") { start(at(2026, 2, 1)) }
+        future(at(2025, 6, 30)).assertSingle("monday the 30th at 7am") { start(at(2026, 3, 30, 7)) }
+        parser.assertSingle("friday the 13th") { start(at(2025, 6, 13)) }
+        parser.assertSingle("saturday the 31st") { start(at(2026, 1, 31)) }
+
+        // 13 July 2025 is a Sunday
+        val july = future(at(2025, 7, 11))
+        july.assertSingle("friday the 13th") { start(at(2026, 2, 13)) }
+        july.assertSingle("friday the 13th for 3 days") { start(at(2026, 2, 13)); end(at(2026, 2, 16)) }
+        july.assertSingle("friday the 13th from 9am to 5pm") { start(at(2026, 2, 13, 9)); end(at(2026, 2, 13, 17)) }
+        july.assertSingle("friday the 13th until the 15th") { start(at(2026, 2, 13)); end(at(2026, 2, 15)) }
+        parserAt(at(2025, 7, 11)).assertSingle("friday the 13th") { start(at(2025, 7, 18)) }
+
+        // "3:30" is tomorrow's here, but that isn't a day anyone named
+        future(at(2025, 6, 11, 16)).assertSingle("friday morning at 3:30") { start(at(2025, 6, 13, 3, 30)) }
+    }
+
+    @Test
+    fun aWeekdayInTheCurrentMonthMovesWithinIt() {
+        // used to stay on 11 June at 7am, five hours ago
+        parser.assertSingle("wednesday in june at 7am") {
+            text("wednesday in june at 7am"); range(0..23)
+            start(at(2025, 6, 18, 7)); end(null)
+            specifiedStart(WEEK, MONTH, HOUR, MINUTE); specifiedEnd(); noRecurrence()
+        }
+        parser.assertSingle("wednesday in june") { start(noon) }
+        // no Wednesday is left in June 2025
+        future(at(2025, 6, 25)).assertSingle("wednesday in june at 7am") { start(at(2026, 6, 24, 7)) }
+    }
+
+    @Test
+    fun thisWeekMonthOrYearLimitsHowFarAStartMoves() {
+        // the whole expression used to stay put, so these began at 7am today, five hours ago
+        for (text in listOf("every day at 7am this week", "daily at 7am this week")) {
+            parser.assertSingle(text) {
+                text(text); range(text.indices)
+                start(at(2025, 6, 12, 7)); end(null)
+                specifiedStart(WEEK, HOUR, MINUTE); specifiedEnd(); recurrence(DAY)
+            }
+        }
+        parser.assertSingle("wednesday at 7am this month") { start(at(2025, 6, 18, 7)); specifiedStart(WEEK, MONTH, HOUR, MINUTE) }
+        parser.assertSingle("the 3rd this year") { start(at(2025, 7, 3)); specifiedStart(DAY, YEAR) }
+
+        future(at(2026, 1, 20)).assertSingle("friday the 13th this year") { start(at(2026, 2, 13)) }
+
+        // the next occurrence would leave the week, month or year
+        future(at(2025, 6, 15)).assertSingle("friday the 13th this month") { start(at(2025, 6, 13)) }
+        parser.assertSingle("the 3rd this month") { start(at(2025, 6, 3)); specifiedStart(DAY, MONTH) }
+        parser.assertSingle("june 5 this year") { start(at(2025, 6, 5)) }
+        future(at(2025, 6, 15)).assertSingle("every day at 7am this week") { start(at(2025, 6, 15, 7)) } // a Sunday
+        future(at(2025, 6, 30)).assertSingle("7am this month") { start(at(2025, 6, 30, 7)) }
+        for (text in listOf("this week", "this month", "this year")) parser.assertSingle(text) { start(noon) }
+    }
+
+    @Test
+    fun thisBeforeAnExactTimeDoesNotPinIt() {
+        // "this" is a pronoun here; the time used to stay on today at 7am
+        parser.assertSingle("remind me to do this 7am") {
+            text("this 7am"); range(16..23)
+            start(at(2025, 6, 12, 7)); end(null)
+            specifiedStart(HOUR, MINUTE); specifiedEnd(); noRecurrence()
+        }
+        parser.assertSingle("this 7:30am") { start(at(2025, 6, 12, 7, 30)) }
+        parser.assertSingle("this 5pm") { start(at(2025, 6, 11, 17)) }
+        for (text in listOf("this noon", "this morning", "this afternoon")) {
+            val evening = at(2025, 6, 11, 21)
+            val expected = parserAt(evening).assertSingle(text).start
+            future(evening).assertSingle(text) { start(expected) }
+        }
+    }
+
+    @Test
+    fun anImpossibleEndDateGivesNoResult() {
+        // used to be a made-up range that began on "the 31st"
+        parser.assertNone("until june the 31st")
+        current.assertNone("until june the 31st")
+        // July and August do have the days named here
+        parser.assertSingle("on the 31st until august 5") {
+            text("on the 31st until august 5"); range(0..25)
+            start(at(2025, 7, 31)); end(at(2025, 8, 5))
+            specifiedStart(DAY); specifiedEnd(MONTH, DAY); noRecurrence()
+        }
+        parser.assertSingle("on the 31st until september") { start(at(2025, 7, 31)); end(at(2025, 9, 11)) }
     }
 }

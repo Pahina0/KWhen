@@ -75,6 +75,7 @@ internal class ENNumericOrdinal(override val config: ENConfig) : ParserByWord(co
             return date.copy(
                 startTime = start,
                 tagsTimeStart = date.tagsTimeStart + TimeUnit.HOUR + TimeUnit.MINUTE + calendarFieldsMoved(now, start),
+                startDateFromClock = start.date != now.date,
             )
         }
 

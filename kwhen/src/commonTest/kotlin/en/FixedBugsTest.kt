@@ -10,6 +10,7 @@ import ap.panini.kwhen.testing.Anchors
 import ap.panini.kwhen.testing.assertNone
 import ap.panini.kwhen.testing.assertSingle
 import ap.panini.kwhen.testing.assertTexts
+import ap.panini.kwhen.testing.en
 import ap.panini.kwhen.testing.expectAt
 import ap.panini.kwhen.testing.parserAt
 import kotlinx.datetime.LocalDateTime
@@ -172,5 +173,113 @@ class FixedBugsTest {
             specifiedEnd(WEEK, DAY)
         }
         parsed.expectAt(1, "at noon") { text("at noon"); start(LocalDateTime(2025, 6, 11, 12, 0)) }
+    }
+
+    @Test
+    fun anEndReachesAStartManyMonthsAhead() {
+        // "the 5th" used to give up after eight months and stay on 5 January 2025, before the start
+        parserAt(LocalDateTime(2025, 1, 30, 12, 0)).assertSingle("away december 20 until the 5th") {
+            text("december 20 until the 5th"); range(5..29)
+            start(LocalDateTime(2025, 12, 20, 12, 0)); end(LocalDateTime(2026, 1, 5, 12, 0))
+            specifiedStart(MONTH, DAY); specifiedEnd(DAY); noRecurrence()
+        }
+    }
+
+    @Test
+    fun aClockEndAfterMidnightFollowsItsStart() {
+        // said at 16:00, "3:30" is tomorrow's; that date was taken as written, so a later start moved the end by a month
+        val afternoon = parserAt(LocalDateTime(2025, 6, 11, 16, 0))
+        afternoon.assertSingle("open june 20 from 3pm to 3:30") {
+            text("june 20 from 3pm to 3:30"); range(5..28)
+            start(LocalDateTime(2025, 6, 20, 15, 0)); end(LocalDateTime(2025, 6, 21, 3, 30))
+            specifiedStart(MONTH, DAY, HOUR, MINUTE); noRecurrence()
+        }
+        afternoon.assertSingle("wednesday and friday from 3pm to 3:30") {
+            occurrences(
+                LocalDateTime(2025, 6, 11, 15, 0) to LocalDateTime(2025, 6, 12, 3, 30),
+                LocalDateTime(2025, 6, 13, 15, 0) to LocalDateTime(2025, 6, 14, 3, 30),
+            )
+        }
+    }
+
+    @Test
+    fun anEndDayIsNeverCutToAShorterMonth() {
+        // "the 31st" after 3 June used to be 30 June
+        parserAt(LocalDateTime(2025, 5, 11, 12, 0)).assertSingle("from june 3 to the 31st") {
+            text("from june 3 to the 31st"); range(0..22)
+            start(LocalDateTime(2025, 6, 3, 12, 0)); end(LocalDateTime(2025, 7, 31, 12, 0))
+            specifiedStart(MONTH, DAY); specifiedEnd(DAY); noRecurrence()
+        }
+        parserAt(LocalDateTime(2024, 6, 11, 12, 0)).assertSingle("july 1 until feb 29") {
+            start(LocalDateTime(2024, 7, 1, 12, 0)); end(LocalDateTime(2028, 2, 29, 12, 0))
+        }
+    }
+
+    @Test
+    fun aDurationAppliesToEachStartOfAList() {
+        // the end was worked out from the last start and shared: Wednesday lasted 5 days, and 9am lasted 6 hours
+        noon.assertSingle("away wednesday and friday at 7am for 3 days") {
+            text("wednesday and friday at 7am for 3 days"); range(5..42)
+            occurrences(
+                LocalDateTime(2025, 6, 11, 7, 0) to LocalDateTime(2025, 6, 14, 7, 0),
+                LocalDateTime(2025, 6, 13, 7, 0) to LocalDateTime(2025, 6, 16, 7, 0),
+            )
+            specifiedStart(WEEK, HOUR, MINUTE); specifiedEnd(DAY); noRecurrence()
+        }
+        noon.assertSingle("at 9am and 2pm for 1 hour") {
+            occurrences(
+                LocalDateTime(2025, 6, 11, 9, 0) to LocalDateTime(2025, 6, 11, 10, 0),
+                LocalDateTime(2025, 6, 11, 14, 0) to LocalDateTime(2025, 6, 11, 15, 0),
+            )
+            specifiedEnd(HOUR)
+        }
+    }
+
+    @Test
+    fun aDayThisMonthLacksKeepsItsOwnMonthAfterOtherWords() {
+        // June has 30 days: these used to overflow to 1 July
+        for (parser in listOf(noon, parserAt(LocalDateTime(2025, 6, 11, 12, 0), en(preferFuture = true)))) {
+            for (text in listOf("monthly on the 31st", "every month on the 31st")) {
+                parser.assertSingle("pay $text") {
+                    text(text); range(4 until 4 + text.length)
+                    start(LocalDateTime(2025, 7, 31, 12, 0)); end(null)
+                    specifiedStart(DAY); specifiedEnd(); recurrence(MONTH)
+                }
+            }
+        }
+        parserAt(LocalDateTime(2025, 6, 11, 12, 0), en(preferFuture = true)).assertSingle("for 3 days on the 31st") {
+            start(LocalDateTime(2025, 7, 31, 12, 0)); end(LocalDateTime(2025, 8, 3, 12, 0)); specifiedStart(DAY)
+        }
+        noon.assertNone("for 3 days on the 31st")
+    }
+
+    @Test
+    fun aDayOfThisOrNextMonth() {
+        // "of" used to split these in two: "the 3rd" and "next month"
+        val future = parserAt(LocalDateTime(2025, 6, 11, 12, 0), en(preferFuture = true))
+        for (parser in listOf(noon, future)) {
+            parser.assertSingle("due on the 3rd of this month") {
+                text("on the 3rd of this month"); range(4..27)
+                start(LocalDateTime(2025, 6, 3, 12, 0)); end(null)
+                specifiedStart(DAY, MONTH); specifiedEnd(); noRecurrence()
+            }
+            parser.assertSingle("the 3rd of next month at 7am") {
+                start(LocalDateTime(2025, 7, 3, 7, 0)); specifiedStart(DAY, MONTH, HOUR, MINUTE)
+            }
+            parser.assertSingle("the 31st of next month") { start(LocalDateTime(2025, 7, 31, 12, 0)) }
+            parser.assertSingle("from the 20th of this month to the 3rd of next month") {
+                start(LocalDateTime(2025, 6, 20, 12, 0)); end(LocalDateTime(2025, 7, 3, 12, 0))
+            }
+            parser.assertSingle("friday the 13th of this month") { start(LocalDateTime(2025, 6, 13, 12, 0)) }
+            parser.assertNone("the 31st of this month") // June has 30 days
+        }
+        val december = LocalDateTime(2025, 12, 31, 16, 0)
+        for (parser in listOf(parserAt(december), parserAt(december, en(preferFuture = true)))) {
+            for (text in listOf("7am on the 3rd of next month", "the 3rd of next month at 7am")) {
+                parser.assertSingle(text) {
+                    start(LocalDateTime(2026, 1, 3, 7, 0)); specifiedStart(DAY, MONTH, YEAR, HOUR, MINUTE)
+                }
+            }
+        }
     }
 }

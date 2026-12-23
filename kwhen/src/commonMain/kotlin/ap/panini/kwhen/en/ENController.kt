@@ -8,6 +8,7 @@ import ap.panini.kwhen.configs.ENConfig
 import ap.panini.kwhen.en.mergers.ENBegin
 import ap.panini.kwhen.en.mergers.ENEnd
 import ap.panini.kwhen.en.mergers.ENList
+import ap.panini.kwhen.en.mergers.ENOfMonth
 import ap.panini.kwhen.en.mergers.ENRepeat
 import ap.panini.kwhen.en.parsers.ENBasicDate
 import ap.panini.kwhen.en.parsers.ENBasicTime
@@ -47,6 +48,7 @@ internal class ENController(override val config: ENConfig = ENConfig()) :
             MergerGeneralTags(config),
             ENRepeat(config),
             ENBegin(config),
+            ENOfMonth(config),
             ENEnd(config),
             MergerConsecutive(config),
             ENList(config)

@@ -48,18 +48,23 @@ internal class ENBegin(override val config: ENConfig) : MergerWhitespaceTrimmed(
         }
 
         if (prefixTrimmed == "this" && left.generalTimeTag != null) {
+            // "every day at 7am this week" can still move to tomorrow; "this day" can't move at all
+            val hasRoom = left.generalTimeTag >= TimeUnit.WEEK
             return left.copy(
                 tagsTimeStart = left.tagsTimeStart + left.generalTimeTag,
                 generalTimeTag = null,
                 generalNumber = null,
-                pinned = true,
+                pinned = !hasRoom,
+                within = left.generalTimeTag.takeIf { hasRoom },
             )
         }
 
         if (left.generalNumber == null) {
-            // "this morning" is today's, but "this june" and "this monday" can still be the next one
+            // "this morning" is today's, but "this june" and "this monday" can still be the next one, and in "do this
+            // 7am" the word doesn't belong to the time
             val timeOnly = TimeUnit.HOUR in left.tagsTimeStart && left.tagsTimeStart.none { it >= TimeUnit.DAY }
-            return left.copy(pinned = left.pinned || (prefixTrimmed == "this" && timeOnly))
+            val inWords = left.text.none { it.isDigit() }
+            return left.copy(pinned = left.pinned || (prefixTrimmed == "this" && timeOnly && inWords))
         }
 
         if (left.text == "a" || left.text == "an") return null // "on a boat" / "in a meeting" isn't a time
@@ -112,6 +117,7 @@ internal class ENBegin(override val config: ENConfig) : MergerWhitespaceTrimmed(
                     startTime = start,
                     tagsTimeStart = left.tagsTimeStart + TimeUnit.HOUR + TimeUnit.MINUTE +
                         if (config.use24) emptySet() else calendarFieldsMoved(now, start),
+                    startDateFromClock = !config.use24 && start.date != now.date,
                     generalTimeTag = null,
                     generalNumber = null,
                 )

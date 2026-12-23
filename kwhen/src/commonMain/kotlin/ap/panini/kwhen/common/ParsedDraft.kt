@@ -6,6 +6,7 @@ import ap.panini.kwhen.Recurrence
 import ap.panini.kwhen.TimeUnit
 import ap.panini.kwhen.configs.Config
 import ap.panini.kwhen.util.copy
+import ap.panini.kwhen.util.daysInMonth
 import ap.panini.kwhen.util.getDateTimeWithGeneral
 import ap.panini.kwhen.util.resolveDayOfWeek
 import kotlinx.datetime.DateTimeUnit
@@ -13,6 +14,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.minus
+import kotlinx.datetime.number
 import kotlinx.datetime.plus
 
 /**
@@ -34,7 +36,19 @@ internal data class ParsedDraft(
 
     /** The length, if the end was given as one ("for 2 hours"). */
     val duration: Pair<Double, TimeUnit>? = null,
-)
+
+    /** The end's date was not written: its clock time ("3:30") had passed today, so it is tomorrow's. */
+    val endDateFromClock: Boolean = false,
+
+    /** Dates said to be in "this week", "this month" or "this year": a start on one of them never leaves that unit. */
+    val windows: Map<LocalDate, TimeUnit> = emptyMap(),
+
+    /** The fields of [tagsTimeStart] that say when a start comes round again. */
+    val movingFields: Set<TimeUnit> = tagsTimeStart,
+) {
+    /** [tagsTimeEnd] without a date that only came from a clock time. */
+    val writtenEndFields: Set<TimeUnit> get() = if (endDateFromClock) tagsTimeEnd - dateFields else tagsTimeEnd
+}
 
 /** This range without whitespace at either end, or unchanged if it holds only whitespace. */
 private fun IntRange.trimWhitespace(input: String): IntRange {
@@ -54,10 +68,10 @@ private val dateFields = setOf(TimeUnit.DAY, TimeUnit.WEEK, TimeUnit.MONTH, Time
  * Internal ranges can include whitespace that mergers absorbed around connector words (" on", "every ");
  * the public range and text are trimmed of it, keeping `input.substring(range) == text`.
  */
-internal fun ParsedDraft.toParsed(input: String): Parsed {
+internal fun ParsedDraft.toParsed(input: String, config: Config): Parsed {
     val starts = startTime.distinct().sorted()
 
-    val occurrences = starts.map { start -> Occurrence(start, endFor(start, starts.size)) }
+    val occurrences = starts.map { start -> Occurrence(start, endFor(start, starts.size, config)) }
 
     val trimmed = range.trimWhitespace(input)
 
@@ -74,24 +88,33 @@ internal fun ParsedDraft.toParsed(input: String): Parsed {
 /**
  * The end of the occurrence that begins at [start].
  *
- * With a single start, the end is exactly what the finalizer computed. With several starts and an end that
+ * With a single start, the end is exactly what the finalizer computed. With several, an end given as a length
+ * ("monday and wednesday for 2 days") is counted from each start. With several starts and an end that
  * only names a time of day ("monday and wednesday from 9am to 5pm"), that time is applied to each start's own
  * day, moving to the next day when it would not come after the start ("10pm to 2am"). An end that names a
  * date is shared by every occurrence, except that an end given only as a weekday ("monday and wednesday until
  * friday") moves to that weekday's next date after each start, as the finalizer already does for one start, and
  * a shared end that would come before a later start moves forward for that occurrence ([rollEndForward]).
  */
-private fun ParsedDraft.endFor(start: LocalDateTime, startCount: Int): LocalDateTime? {
+private fun ParsedDraft.endFor(start: LocalDateTime, startCount: Int, config: Config): LocalDateTime? {
     val end = endTime ?: return null
     if (startCount == 1) return end
+    if (duration != null) return endAfter(start, duration, end, config)
 
-    if (tagsTimeEnd.any { it in dateFields }) {
-        if (TimeUnit.WEEK !in tagsTimeEnd || end > start) return rollEndForward(end, start, tagsTimeEnd, start.date)
+    if (writtenEndFields.any { it in dateFields }) {
+        if (TimeUnit.WEEK !in tagsTimeEnd || end > start) return rollEndForward(end, start, writtenEndFields, start.date)
         val dayAfterStart = start.copy(date = start.date.plus(1, DateTimeUnit.DAY))
         return end.copy(date = resolveDayOfWeek(dayAfterStart, end.dayOfWeek).date)
     }
 
     return clockEndAfter(start, end)
+}
+
+/** [start] plus [duration], at the time of day of [end] if that was given as well ("for 2 days until 5pm"). */
+private fun ParsedDraft.endAfter(start: LocalDateTime, duration: Pair<Double, TimeUnit>, end: LocalDateTime, config: Config): LocalDateTime {
+    val length = getDateTimeWithGeneral(duration.first, duration.second, start, config)
+    val clockWritten = duration.second >= TimeUnit.DAY && TimeUnit.HOUR in tagsTimeEnd
+    return if (clockWritten) length.copy(time = end.time) else length
 }
 
 /** The first moment after [start] that has the time of day of [end]. */
@@ -100,74 +123,93 @@ private fun clockEndAfter(start: LocalDateTime, end: LocalDateTime): LocalDateTi
     return if (sameDay > start) sameDay else sameDay.copy(date = sameDay.date.plus(1, DateTimeUnit.DAY))
 }
 
-/** A start before and after [preferringFuture], which is [periods] periods apart (0 if it stayed put). */
-private class MovedStart(val from: LocalDateTime, val to: LocalDateTime, val periods: Int)
-
 /**
  * This draft with every start that has already passed moved to its next occurrence, for [Config.preferFuture].
  *
  * The largest field the text names says how far that is: a month comes round every year, a day of the month every
- * month, a weekday every week, and a time of day every day. A month without a day has passed once it is over.
- * Nothing moves if the start or a written end names its year, or for a start on one of the [pinnedDates].
+ * month, a weekday every week, and a time of day every day. A month without a day has passed once it is over,
+ * so a weekday in it ("wednesday in june") first moves to a later week of that month.
+ * A range of days ("from the 3rd to the 31st") goes to the first month that has both.
+ * Nothing moves if the start or a written end names its year, or for a start on one of the [pinnedDates],
+ * and a start in one of the [windows] stays put if its next occurrence is outside it.
  *
- * A range moves as a whole, except that an end given as a weekday is left for [withEndAfterStart] to move.
+ * An end given as a length or a time of day moves with the start. One that names a date is left for
+ * [withEndAfterStart], which finds that date's next occurrence after the new start.
  */
 internal fun ParsedDraft.preferringFuture(config: Config): ParsedDraft {
-    if (TimeUnit.YEAR in tagsTimeStart || (TimeUnit.YEAR in tagsTimeEnd && duration == null)) return this
+    if (TimeUnit.YEAR in movingFields || (TimeUnit.YEAR in writtenEndFields && duration == null)) return this
     val period = when {
-        TimeUnit.MONTH in tagsTimeStart -> DateTimeUnit.YEAR
-        TimeUnit.DAY in tagsTimeStart -> DateTimeUnit.MONTH
-        TimeUnit.WEEK in tagsTimeStart -> DateTimeUnit.WEEK
-        TimeUnit.HOUR in tagsTimeStart || TimeUnit.MINUTE in tagsTimeStart -> DateTimeUnit.DAY
+        TimeUnit.MONTH in movingFields -> DateTimeUnit.YEAR
+        TimeUnit.DAY in movingFields -> DateTimeUnit.MONTH
+        TimeUnit.WEEK in movingFields -> DateTimeUnit.WEEK
+        TimeUnit.HOUR in movingFields || TimeUnit.MINUTE in movingFields -> DateTimeUnit.DAY
         else -> return this
     }
 
     val now = config.nowZeroed()
-    val starts = startTime.map { if (it.date in pinnedDates) MovedStart(it, it, 0) else nextOccurrence(it, now, period) }
-    val moved = copy(startTime = starts.map { it.to })
+    val starts = startTime.map {
+        val next = if (it.date in pinnedDates) it else nextOccurrence(it, now, period)
+        val window = windows[it.date]
+        if (window == null || sameUnit(next.date, now.date, window)) next else it
+    }
+    val moved = copy(startTime = starts)
+    val first = starts.minOrNull() ?: return this
+    val end = endTime ?: return moved
+    if (duration != null) return moved.copy(endTime = endAfter(first, duration, end, config))
 
     // when an earlier start stayed put the end already fits it, and later starts get their own end in endFor
-    val first = starts.minByOrNull { it.to } ?: return this
-    val end = endTime ?: return moved
-    if (first.periods == 0) return moved
+    if (first in startTime) return moved
 
-    return moved.copy(
-        endTime = when {
-            duration != null -> getDateTimeWithGeneral(duration.first, duration.second, first.to, config)
-            tagsTimeEnd.none { it in dateFields } -> clockEndAfter(first.to, end)
-            TimeUnit.WEEK in tagsTimeEnd -> end // withEndAfterStart finds that weekday after the new start
-            else -> {
-                // the end that fits the start as written, moved as far as the start if the start overtook it
-                val fitting = rollEndForward(end, first.from, tagsTimeEnd, now.date)
-                if (fitting >= first.to) fitting else fitting.copy(date = fitting.date.plus(first.periods, period))
-            }
-        }
-    )
+    return if (writtenEndFields.none { it in dateFields }) moved.copy(endTime = clockEndAfter(first, end)) else moved
 }
 
-private fun ParsedDraft.nextOccurrence(start: LocalDateTime, now: LocalDateTime, period: DateTimeUnit.DateBased): MovedStart {
-    val dayNamed = TimeUnit.DAY in tagsTimeStart
-    val monthOnly = TimeUnit.MONTH in tagsTimeStart && !dayNamed
-    val passed = if (monthOnly) {
+/** Whether [a] and [b] are in the same week (from Monday), month or year. */
+internal fun sameUnit(a: LocalDate, b: LocalDate, unit: TimeUnit): Boolean = when (unit) {
+    TimeUnit.WEEK -> a.minus(a.dayOfWeek.ordinal, DateTimeUnit.DAY) == b.minus(b.dayOfWeek.ordinal, DateTimeUnit.DAY)
+    TimeUnit.MONTH -> a.year == b.year && a.month == b.month
+    else -> a.year == b.year
+}
+
+private fun ParsedDraft.nextOccurrence(start: LocalDateTime, now: LocalDateTime, period: DateTimeUnit.DateBased): LocalDateTime {
+    val dayNamed = TimeUnit.DAY in movingFields
+    val monthOnly = TimeUnit.MONTH in movingFields && !dayNamed
+    val weekdayWithDate = TimeUnit.WEEK in movingFields && period != DateTimeUnit.WEEK
+    if (monthOnly && weekdayWithDate && start < now) {
+        val thisMonth = (1..LIMIT).map { start.copy(date = start.date.plus(it, DateTimeUnit.WEEK)) }
+            .firstOrNull { it >= now && it.year == start.year && it.month == start.month }
+        if (thisMonth != null) return thisMonth
+    }
+    val lastDay = lastDayOfDayRange(start)
+    val monthTooShort = !hasDay(start.date, lastDay)
+    val passed = if (monthOnly && !weekdayWithDate) {
         start.year * 12 + start.month.ordinal < now.year * 12 + now.month.ordinal
     } else {
         start < now
     }
-    if (!passed) return MovedStart(start, start, 0)
-
-    val weekdayWithDate = TimeUnit.WEEK in tagsTimeStart && period != DateTimeUnit.WEEK
+    if (!passed && !monthTooShort) return start
 
     for (n in 1..LIMIT) {
         var date = start.date.plus(n, period)
         if (dayNamed && date.day != start.day) continue // no 31st in this month, no 29 February in this year
+        if (!hasDay(date, lastDay)) continue
         if (weekdayWithDate) {
             while (date.dayOfWeek != start.dayOfWeek) date = date.minus(1, DateTimeUnit.DAY)
         }
         val next = start.copy(date = date)
-        if (next >= now) return MovedStart(start, next, n)
+        if (next >= now) return next
     }
-    return MovedStart(start, start, 0)
+    return start
 }
+
+/** The end's day, if this is a single range that names nothing but days of the month and stays within one month. */
+private fun ParsedDraft.lastDayOfDayRange(start: LocalDateTime): Int? {
+    if (repeatTag != null || duration != null) return null
+    if (movingFields.filter { it in dateFields } != listOf(TimeUnit.DAY)) return null
+    if (writtenEndFields.filter { it in dateFields } != listOf(TimeUnit.DAY)) return null
+    return endTime?.day?.takeIf { it >= start.day }
+}
+
+private fun hasDay(date: LocalDate, day: Int?): Boolean = day == null || day <= daysInMonth(date.year, date.month.number)
 
 /**
  * This draft with its end moved to the first matching moment that doesn't come before its earliest start.
@@ -180,26 +222,32 @@ private fun ParsedDraft.nextOccurrence(start: LocalDateTime, now: LocalDateTime,
  * - a day of the month moves a month at a time
  * - a clock time or a duration moves with the start's date (keeping any whole days it spans), then a day at a time
  *
- * An end that names its year is left as written.
+ * A month or year without the named day is skipped, so "the 31st" is never the 30th. An end that names its year is
+ * left as written.
  */
 internal fun ParsedDraft.withEndAfterStart(referenceDate: LocalDate): ParsedDraft {
     val end = endTime ?: return this
     val start = startTime.minOrNull() ?: return this
-    return copy(endTime = rollEndForward(end, start, tagsTimeEnd, referenceDate))
+    return copy(endTime = rollEndForward(end, start, writtenEndFields, referenceDate))
 }
 
 /** [end] moved forward as [withEndAfterStart] describes, until it is not before [start]. */
 internal fun rollEndForward(end: LocalDateTime, start: LocalDateTime, endFields: Set<TimeUnit>, referenceDate: LocalDate): LocalDateTime {
     if (end >= start || TimeUnit.YEAR in endFields) return end
 
-    fun firstNotBefore(step: (Int) -> LocalDateTime): LocalDateTime =
-        (1..LIMIT).asSequence().map(step).firstOrNull { it >= start } ?: end
+    fun firstNotBefore(from: Int = 1, step: (Int) -> LocalDateTime): LocalDateTime =
+        (from..from + LIMIT).asSequence().map(step)
+            .firstOrNull { it >= start && (TimeUnit.DAY !in endFields || it.day == end.day) } ?: end
+
+    // no earlier step can reach the start, however far away it is
+    val years = start.year - end.year
+    val months = years * 12 + start.month.ordinal - end.month.ordinal
 
     return when {
         TimeUnit.WEEK in endFields ->
             end.copy(date = resolveDayOfWeek(start.copy(date = start.date.plus(1, DateTimeUnit.DAY)), end.dayOfWeek).date)
-        TimeUnit.MONTH in endFields -> firstNotBefore { n -> end.copy(date = end.date.plus(n, DateTimeUnit.YEAR)) }
-        TimeUnit.DAY in endFields -> firstNotBefore { n -> end.copy(date = end.date.plus(n, DateTimeUnit.MONTH)) }
+        TimeUnit.MONTH in endFields -> firstNotBefore(years) { n -> end.copy(date = end.date.plus(n, DateTimeUnit.YEAR)) }
+        TimeUnit.DAY in endFields -> firstNotBefore(months) { n -> end.copy(date = end.date.plus(n, DateTimeUnit.MONTH)) }
         else -> {
             val days = if (end.date >= referenceDate) referenceDate.daysUntil(start.date) else end.date.daysUntil(start.date)
             val shifted = end.copy(date = end.date.plus(maxOf(days, 0), DateTimeUnit.DAY))

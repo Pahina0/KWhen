@@ -4,6 +4,7 @@ import ap.panini.kwhen.DateTime
 import ap.panini.kwhen.TimeUnit
 import ap.panini.kwhen.configs.Config
 import ap.panini.kwhen.util.copy
+import ap.panini.kwhen.util.daysInMonth
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -182,7 +183,7 @@ internal abstract class Controller(open val config: Config) {
             // "the 31st" in a 30-day month that no month word fixed up, and that doesn't recur, names no real date,
             // unless the next month's will do
             for (date in curTimes.filter {
-                val nextMonthWillDo = config.preferFuture && TimeUnit.MONTH !in it.tagsTimeStart
+                val nextMonthWillDo = config.preferFuture && TimeUnit.MONTH !in it.tagsTimeStart && !it.noSuchDate
                 it.points != 0 && !(it.dayNeedsMonth && it.repeatTag == null && !nextMonthWillDo)
             }) {
                 // random numbers or unmerged general time words with no tags
@@ -192,13 +193,7 @@ internal abstract class Controller(open val config: Config) {
                     val mergeTo = ret.removeAt(ret.size - 1)
 
 
-                    val st = if (date.tagsDayOfWeek.isNotEmpty()) {
-                        date.tagsDayOfWeek.map {
-                            dayOfWeek(
-                                date.startTime, it
-                            )
-                        }
-                    } else listOf(date.startTime)
+                    val st = starts(date)
 
 
                     // merges the tags, such as if one has hour/minute and the other doesn't
@@ -227,16 +222,15 @@ internal abstract class Controller(open val config: Config) {
                         tagsTimeStart = date.tagsTimeStart + mergeTo.tagsTimeStart,
                         tagsTimeEnd = mergeTo.tagsTimeEnd + date.tagsTimeEnd,
                         pinnedDates = mergeTo.pinnedDates + date.pinnedDates(st),
+                        windows = mergeTo.windows + date.windows(st),
+                        movingFields = mergeTo.movingFields + date.movingFields(),
                         duration = if (mergeTo.endTime != null) mergeTo.duration else date.duration,
+                        endDateFromClock = if (mergeTo.endTime != null) mergeTo.endDateFromClock else date.endDateFromClock,
                     )
 
                 } else {
                     val whole = date.repeatTag?.unPartial(date.repeatOften ?: 0.0)
-                    val st = if (date.tagsDayOfWeek.isNotEmpty()) date.tagsDayOfWeek.map {
-                        dayOfWeek(
-                            date.startTime, it
-                        )
-                    } else listOf(date.startTime)
+                    val st = starts(date)
                     var et = date.endTime
                     if (et != null && st.isNotEmpty() && st.first() >= et) {
                         if (TimeUnit.WEEK in date.tagsTimeEnd) {
@@ -260,7 +254,10 @@ internal abstract class Controller(open val config: Config) {
                         whole?.first,
                         whole?.second,
                         date.pinnedDates(st),
-                        date.duration)
+                        date.duration,
+                        date.endDateFromClock,
+                        date.windows(st),
+                        date.movingFields())
                 }
             }
             val referenceDate = config.now().date
@@ -275,8 +272,21 @@ internal abstract class Controller(open val config: Config) {
     private fun DateTime.pinnedDates(starts: List<LocalDateTime>): Set<LocalDate> =
         if (pinned) starts.map { it.date }.toSet() else emptySet()
 
+    private fun DateTime.windows(starts: List<LocalDateTime>): Map<LocalDate, TimeUnit> =
+        if (within != null) starts.associate { it.date to within } else emptyMap()
+
+    /** The start fields without the unit of "this week", which limits a move rather than naming a date to move to. */
+    private fun DateTime.movingFields(): Set<TimeUnit> = when {
+        within == null -> tagsTimeStart
+        within == TimeUnit.WEEK && tagsDayOfWeek.isNotEmpty() -> tagsTimeStart
+        else -> tagsTimeStart - within
+    }
+
     private companion object {
         const val MAX_SPLITS = 6
+
+        /** Enough for every weekday to fall on any day of the month: a 29th, 30th or 31st can take 20 months. */
+        const val MONTHS_TO_SEARCH = 24
     }
 
     /** End fields that pin an end to a particular date rather than just a time of day. */
@@ -284,5 +294,29 @@ internal abstract class Controller(open val config: Config) {
 
     private fun dayOfWeek(start: LocalDateTime, day: DayOfWeek): LocalDateTime =
         ap.panini.kwhen.util.resolveDayOfWeek(start, day)
+
+    /** When [date] starts: once for each weekday it names, if it names any. */
+    private fun starts(date: DateTime): List<LocalDateTime> {
+        if (date.tagsDayOfWeek.isEmpty()) return listOf(date.startTime)
+
+        val fields = date.movingFields()
+        val dayWritten = TimeUnit.DAY in fields && TimeUnit.MONTH !in fields && TimeUnit.YEAR !in fields &&
+            !date.pinned && !date.startDateFromClock
+        return date.tagsDayOfWeek.map {
+            val both = if (config.preferFuture && dayWritten) nextWeekdayOnDay(date.startTime, it) else null
+            both?.takeIf { b -> date.within == null || sameUnit(b.date, config.now().date, date.within) }
+                ?: dayOfWeek(date.startTime, it)
+        }
+    }
+
+    /** The first [weekday] from now on that is also the day of the month of [start]: "friday the 13th". */
+    private fun nextWeekdayOnDay(start: LocalDateTime, weekday: DayOfWeek): LocalDateTime? {
+        val now = config.nowZeroed()
+        return (0..MONTHS_TO_SEARCH).asSequence()
+            .map { start.copy(date = LocalDate(now.year, now.month, 1).plus(it, DateTimeUnit.MONTH)) }
+            .filter { start.day <= daysInMonth(it.year, it.month.number) }
+            .map { it.copy(dayOfMonth = start.day) }
+            .firstOrNull { it.dayOfWeek == weekday && it >= now }
+    }
 
 }

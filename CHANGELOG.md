@@ -13,6 +13,8 @@ breaking changes; a patch bump (0.x.y) never does.
   2026, "in june" is June 2027 instead of June 2026; "the 3rd" moves to next month, "monday at 7am" to next Monday
   and "7am" to tomorrow. Ranges and recurrences move with their start. Relative words ("yesterday", "this morning")
   and dates with a year stay as written. "the 31st" in a 30-day month is the next month's instead of no result.
+  "friday the 13th" is the next date that is both, and "from the 3rd to the 31st" goes to the first month that has both days.
+  "this week", "this month" and "this year" limit a move: "every day at 7am this week" begins tomorrow, if that is this week.
   It is off by default, so results don't change unless you turn it on. Also readable as `Config.preferFuture`.
 
 ### Changed
@@ -22,8 +24,17 @@ breaking changes; a patch bump (0.x.y) never does.
 
 ### Fixed
 
-- A time before a recurring day that the current month lacks keeps the day: "7am every 31st" said in June starts on
-  31 July, not 1 July.
+- A recurring day that the current month lacks keeps its day when other words come first: "7am every 31st" and "monthly
+  on the 31st" said in June start on 31 July, not 1 July.
+- An end many months before its start moves all the way to it: "december 20 until the 5th" said in January ends on
+  5 January of the next year, not eleven months before it starts.
+- A clock end that falls after midnight stays with its start: "june 20 from 3pm to 3:30" said at 16:00 ends on 21 June,
+  not 12 July.
+- An end on a day that a month lacks skips that month: "from june 3 to the 31st" said in May ends on 31 July, not 30 June.
+- A duration after a list applies to every start: in "wednesday and friday at 7am for 3 days" both last 3 days, and in
+  "at 9am and 2pm for 1 hour" both last an hour. Before, all of them shared the end of the last one named.
+- "the 3rd of this month" and "the 3rd of next month" are one result on that day, not "the 3rd" and "next month"
+  separately. "the 31st of this month" said in June gives no result.
 
 ## [0.2.0] - 2026-12-23
 
