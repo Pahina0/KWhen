@@ -18,9 +18,14 @@ import kotlin.time.Instant
  * the config: it is supplied on every [ap.panini.kwhen.TimeParser.parse] call.
  *
  * @property timeZone the time zone results are expressed in and calendar arithmetic is done in
+ * @property preferFuture if true, a date or time that has already passed moves to its next occurrence: "in june"
+ * said in December is next year's June, "the 3rd" said on the 11th is next month's, and "7am" said at noon is
+ * tomorrow's. Relative words ("yesterday", "this morning") and dates with a year never move. If false, each is
+ * read in the current year, month or day, even when that has passed
  */
 public sealed class Config(
     public val timeZone: TimeZone,
+    public val preferFuture: Boolean,
     internal val reference: Instant?,
 ) {
     /** Shared with every copy made by [withReference], so patterns are compiled once per config, not per parse. */

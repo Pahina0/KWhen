@@ -6,6 +6,7 @@ import ap.panini.kwhen.configs.Config
 import ap.panini.kwhen.util.copy
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.number
@@ -178,8 +179,12 @@ internal abstract class Controller(open val config: Config) {
         for (curTimes in times) {
             val ret = mutableListOf<ParsedDraft>()
 
-            // "the 31st" in a 30-day month that no month word fixed up, and that doesn't recur, names no real date
-            for (date in curTimes.filter { it.points != 0 && !(it.dayNeedsMonth && it.repeatTag == null) }) {
+            // "the 31st" in a 30-day month that no month word fixed up, and that doesn't recur, names no real date,
+            // unless the next month's will do
+            for (date in curTimes.filter {
+                val nextMonthWillDo = config.preferFuture && TimeUnit.MONTH !in it.tagsTimeStart
+                it.points != 0 && !(it.dayNeedsMonth && it.repeatTag == null && !nextMonthWillDo)
+            }) {
                 // random numbers or unmerged general time words with no tags
                 if (date.tagsTimeStart.isEmpty() && date.tagsTimeEnd.isEmpty() && date.tagsDayOfWeek.isEmpty() && date.repeatTag == null && (date.generalTimeTag != null || date.generalNumber != null)) continue
 
@@ -220,7 +225,9 @@ internal abstract class Controller(open val config: Config) {
                         startTime = st + mergedStartTime,
                         endTime = mergeTo.endTime ?: date.endTime,
                         tagsTimeStart = date.tagsTimeStart + mergeTo.tagsTimeStart,
-                        tagsTimeEnd = mergeTo.tagsTimeEnd + date.tagsTimeEnd
+                        tagsTimeEnd = mergeTo.tagsTimeEnd + date.tagsTimeEnd,
+                        pinnedDates = mergeTo.pinnedDates + date.pinnedDates(st),
+                        duration = if (mergeTo.endTime != null) mergeTo.duration else date.duration,
                     )
 
                 } else {
@@ -251,14 +258,22 @@ internal abstract class Controller(open val config: Config) {
                         date.tagsTimeStart,
                         date.tagsTimeEnd,
                         whole?.first,
-                        whole?.second)
+                        whole?.second,
+                        date.pinnedDates(st),
+                        date.duration)
                 }
             }
             val referenceDate = config.now().date
-            allRet += ret.map { it.withEndAfterStart(referenceDate) }.toSet()
+            allRet += ret
+                .map { if (config.preferFuture) it.preferringFuture(config) else it }
+                .map { it.withEndAfterStart(referenceDate) }
+                .toSet()
         }
         return allRet.reduce { l, r -> l union r }.sortedBy { it.range.first }
     }
+
+    private fun DateTime.pinnedDates(starts: List<LocalDateTime>): Set<LocalDate> =
+        if (pinned) starts.map { it.date }.toSet() else emptySet()
 
     private companion object {
         const val MAX_SPLITS = 6

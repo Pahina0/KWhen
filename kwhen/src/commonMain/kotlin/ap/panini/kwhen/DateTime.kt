@@ -38,6 +38,12 @@ internal data class DateTime(
 
     /** The end is a bare hour on a 12-hour dial ("to 5"): it is the first such reading after the start. */
     val endOnDial: Boolean = false,
+
+    /** The date is relative to now ("yesterday", "this morning"), so it stays put even if it has passed. */
+    val pinned: Boolean = false,
+
+    /** How long the expression lasts, if its end was given that way ("for 2 hours"). */
+    val duration: Pair<Double, TimeUnit>? = null,
 ) : Comparable<DateTime> {
 
 
@@ -168,7 +174,9 @@ internal data class DateTime(
             mergedTagsTimeStart = tagsTimeStart + otherTimeTags
         } else if (thisIsTime && otherIsDateOnly && !pureMerge) {
             val thisTimeTags = tagsTimeStart.filter { it.ordinal <= TimeUnit.HOUR.ordinal }.toSet()
-            mergedStartTime = config.nowZeroed().mergeTime(startTime, thisTimeTags).mergeTime(other.startTime, other.tagsTimeStart)
+            // "7am on the 31st" in a 30-day month: the day is already placed in a month that has it, so keep that month
+            val base = if (other.dayNeedsMonth) other.startTime else config.nowZeroed()
+            mergedStartTime = base.mergeTime(startTime, thisTimeTags).mergeTime(other.startTime, other.tagsTimeStart)
             mergedTagsTimeStart = thisTimeTags + other.tagsTimeStart
         } else {
             mergedStartTime = startTime.mergeTime(other.startTime, other.tagsTimeStart)
@@ -199,6 +207,8 @@ internal data class DateTime(
         return copy(
             dayNeedsMonth = needsMonth,
             endOnDial = onDial,
+            pinned = pinned || other.pinned,
+            duration = duration ?: other.duration,
             startTime = mergedStartTime,
             endTime = finalEndTime,
             tagsDayOfWeek = tagsDayOfWeek + other.tagsDayOfWeek,

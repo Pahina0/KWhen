@@ -81,6 +81,7 @@ flowchart TD
 * Drops orphaned numeric tokens that have no time units, tags, or recurrence markers (`points == 0` or empty tags).
 * Maps relative days of the week (`tagsDayOfWeek`) forward to the nearest corresponding date from reference time.
 * Normalizes recurring interval calculations (`TimeUnit.unPartial(...)`).
+* With `config.preferFuture`, moves starts that have passed to their next occurrence (`ParsedDraft.preferringFuture`). Tokens whose date is relative to now must set `DateTime.pinned` so that they stay put.
 * Assembles `ParsedDraft`s and converts them to the immutable public [`Parsed`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/Parsed.kt) models and sorts them by text position.
 
 ---
@@ -95,8 +96,8 @@ flowchart TD
 | [`Parsed`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/Parsed.kt) | `ap.panini.kwhen` | One extracted expression: `text`, `range`, `occurrences`, `start`/`end` (first occurrence), `specifiedStart`, `specifiedEnd`, `recurrence`. |
 | [`Occurrence`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/Occurrence.kt) | `ap.panini.kwhen` | One concrete span: `start: LocalDateTime`, `end: LocalDateTime?`. Occurrences are sorted earliest first. |
 | [`Recurrence`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/Recurrence.kt) | `ap.panini.kwhen` | Repetition: `unit: TimeUnit`, `interval: Int`, `dateTimeUnit` for kotlinx-datetime arithmetic. |
-| [`Config`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/configs/Config.kt) | `ap.panini.kwhen.configs` | Sealed base config holding `timeZone`. Internally carries the per-call reference time (`withReference`) and creates the `Controller` (`instance()`). |
-| [`ENConfig`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/configs/ENConfig.kt) | `ap.panini.kwhen.configs` | English settings: `morning = 9`, `afternoon = 15`, `evening = 18`, `night = 20`, `use24 = false`, `useEuropeanDate = false`, `timeZone`. A plain class, not a data class. |
+| [`Config`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/configs/Config.kt) | `ap.panini.kwhen.configs` | Sealed base config holding `timeZone` and `preferFuture`. Internally carries the per-call reference time (`withReference`) and creates the `Controller` (`instance()`). |
+| [`ENConfig`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/configs/ENConfig.kt) | `ap.panini.kwhen.configs` | English settings: `morning = 9`, `afternoon = 15`, `evening = 18`, `night = 20`, `use24 = false`, `useEuropeanDate = false`, `timeZone`, `preferFuture = false` (move what has passed to its next occurrence). A plain class, not a data class. |
 | [`TimeUnit`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/Tag.kt) | `ap.panini.kwhen` | Enum: `SECOND`, `MINUTE`, `HOUR`, `DAY`, `WEEK`, `MONTH`, `YEAR`. Used for specified fields (`WEEK` = a weekday was named) and recurrence units. |
 
 Result and config classes have internal constructors (except `ENConfig`) and hand-written `equals`/`hashCode`/`toString`, so adding a field is not a binary break. Weekdays use `kotlinx.datetime.DayOfWeek`.

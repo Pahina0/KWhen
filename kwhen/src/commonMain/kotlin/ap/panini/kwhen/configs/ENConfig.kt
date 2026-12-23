@@ -26,12 +26,15 @@ public class ENConfig private constructor(
     public val use24: Boolean,
     public val useEuropeanDate: Boolean,
     timeZone: TimeZone,
+    preferFuture: Boolean,
     reference: Instant?,
     internal override val patterns: PatternCache,
-) : Config(timeZone, reference) {
+) : Config(timeZone, preferFuture, reference) {
 
     /**
      * @param timeZone defaults to the system time zone at the time the config is created
+     * @param preferFuture if true, dates and times that have already passed move to their next occurrence; see
+     * [Config.preferFuture]
      */
     public constructor(
         morning: Int = 9,
@@ -41,12 +44,13 @@ public class ENConfig private constructor(
         use24: Boolean = false,
         useEuropeanDate: Boolean = false,
         timeZone: TimeZone = TimeZoneContext.System.currentTimeZone(),
-    ) : this(morning, afternoon, evening, night, use24, useEuropeanDate, timeZone, null, PatternCache())
+        preferFuture: Boolean = false,
+    ) : this(morning, afternoon, evening, night, use24, useEuropeanDate, timeZone, preferFuture, null, PatternCache())
 
     override fun instance(): Controller = ENController(this)
 
     override fun withReference(now: Instant): ENConfig =
-        ENConfig(morning, afternoon, evening, night, use24, useEuropeanDate, timeZone, now, patterns)
+        ENConfig(morning, afternoon, evening, night, use24, useEuropeanDate, timeZone, preferFuture, now, patterns)
 
     override fun equals(other: Any?): Boolean =
         this === other || (other is ENConfig &&
@@ -56,7 +60,8 @@ public class ENConfig private constructor(
             night == other.night &&
             use24 == other.use24 &&
             useEuropeanDate == other.useEuropeanDate &&
-            timeZone == other.timeZone)
+            timeZone == other.timeZone &&
+            preferFuture == other.preferFuture)
 
     override fun hashCode(): Int {
         var result = morning
@@ -66,10 +71,11 @@ public class ENConfig private constructor(
         result = 31 * result + use24.hashCode()
         result = 31 * result + useEuropeanDate.hashCode()
         result = 31 * result + timeZone.hashCode()
+        result = 31 * result + preferFuture.hashCode()
         return result
     }
 
     override fun toString(): String =
         "ENConfig(morning=$morning, afternoon=$afternoon, evening=$evening, night=$night, " +
-            "use24=$use24, useEuropeanDate=$useEuropeanDate, timeZone=$timeZone)"
+            "use24=$use24, useEuropeanDate=$useEuropeanDate, timeZone=$timeZone, preferFuture=$preferFuture)"
 }

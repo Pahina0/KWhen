@@ -52,11 +52,14 @@ internal class ENBegin(override val config: ENConfig) : MergerWhitespaceTrimmed(
                 tagsTimeStart = left.tagsTimeStart + left.generalTimeTag,
                 generalTimeTag = null,
                 generalNumber = null,
+                pinned = true,
             )
         }
 
         if (left.generalNumber == null) {
-            return left.copy()
+            // "this morning" is today's, but "this june" and "this monday" can still be the next one
+            val timeOnly = TimeUnit.HOUR in left.tagsTimeStart && left.tagsTimeStart.none { it >= TimeUnit.DAY }
+            return left.copy(pinned = left.pinned || (prefixTrimmed == "this" && timeOnly))
         }
 
         if (left.text == "a" || left.text == "an") return null // "on a boat" / "in a meeting" isn't a time

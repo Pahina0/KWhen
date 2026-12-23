@@ -56,6 +56,6 @@ internal class ENBasicDate(override val config: ENConfig) : ParserByWord(config)
             )
         }
 
-        return date
+        return date.copy(pinned = true)
     }
 }

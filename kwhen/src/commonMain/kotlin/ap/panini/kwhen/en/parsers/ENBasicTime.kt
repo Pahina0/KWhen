@@ -52,7 +52,8 @@ internal class ENBasicTime(override val config: ENConfig) : ParserByWord(config)
             "tonight", "tonite", "2nite", "2night", "tn" -> date = date.run {
                 copy(
                     startTime = startTime.copy(hour = config.night),
-                    tagsTimeStart = tagsTimeStart + TimeUnit.HOUR + TimeUnit.DAY
+                    tagsTimeStart = tagsTimeStart + TimeUnit.HOUR + TimeUnit.DAY,
+                    pinned = true
                 )
             }
 

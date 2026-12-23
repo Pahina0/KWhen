@@ -10,6 +10,7 @@ import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -122,6 +123,16 @@ class ReferenceMomentTest {
             LocalDateTime(2030, 2, 1, 20, 15, 0),
             parser.parse("see you tomorrow", now = now).first().start
         )
+    }
+
+    @Test
+    fun preferFutureIsPartOfTheConfigTest() {
+        val future = ENConfig(timeZone = TimeZone.UTC, preferFuture = true)
+
+        assertEquals(false, ENConfig(timeZone = TimeZone.UTC).preferFuture)
+        assertEquals(ENConfig(timeZone = TimeZone.UTC, preferFuture = true), future)
+        assertNotEquals(ENConfig(timeZone = TimeZone.UTC), future)
+        assertEquals(future, future.withReference(Instant.fromEpochMilliseconds(0)))
     }
 
 }
