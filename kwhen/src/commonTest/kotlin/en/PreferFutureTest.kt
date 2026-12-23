@@ -340,4 +340,17 @@ class PreferFutureTest {
         // "3:30" is tomorrow's here, but that isn't a day anyone named
         future(at(2025, 6, 11, 16)).assertSingle("friday morning at 3:30") { start(at(2025, 6, 13, 3, 30)) }
     }
+
+    @Test
+    fun aWeekdayInTheCurrentMonthMovesWithinIt() {
+        // used to stay on 11 June at 7am, five hours ago
+        parser.assertSingle("wednesday in june at 7am") {
+            text("wednesday in june at 7am"); range(0..23)
+            start(at(2025, 6, 18, 7)); end(null)
+            specifiedStart(WEEK, MONTH, HOUR, MINUTE); specifiedEnd(); noRecurrence()
+        }
+        parser.assertSingle("wednesday in june") { start(noon) }
+        // no Wednesday is left in June 2025
+        future(at(2025, 6, 25)).assertSingle("wednesday in june at 7am") { start(at(2026, 6, 24, 7)) }
+    }
 }

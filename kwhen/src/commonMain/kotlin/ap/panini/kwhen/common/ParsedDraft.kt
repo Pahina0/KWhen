@@ -121,7 +121,8 @@ private fun clockEndAfter(start: LocalDateTime, end: LocalDateTime): LocalDateTi
  * This draft with every start that has already passed moved to its next occurrence, for [Config.preferFuture].
  *
  * The largest field the text names says how far that is: a month comes round every year, a day of the month every
- * month, a weekday every week, and a time of day every day. A month without a day has passed once it is over.
+ * month, a weekday every week, and a time of day every day. A month without a day has passed once it is over,
+ * so a weekday in it ("wednesday in june") first moves to a later week of that month.
  * A range of days ("from the 3rd to the 31st") goes to the first month that has both.
  * Nothing moves if the start or a written end names its year, or for a start on one of the [pinnedDates].
  *
@@ -154,16 +155,20 @@ internal fun ParsedDraft.preferringFuture(config: Config): ParsedDraft {
 private fun ParsedDraft.nextOccurrence(start: LocalDateTime, now: LocalDateTime, period: DateTimeUnit.DateBased): LocalDateTime {
     val dayNamed = TimeUnit.DAY in tagsTimeStart
     val monthOnly = TimeUnit.MONTH in tagsTimeStart && !dayNamed
+    val weekdayWithDate = TimeUnit.WEEK in tagsTimeStart && period != DateTimeUnit.WEEK
+    if (monthOnly && weekdayWithDate && start < now) {
+        val thisMonth = (1..LIMIT).map { start.copy(date = start.date.plus(it, DateTimeUnit.WEEK)) }
+            .firstOrNull { it >= now && it.year == start.year && it.month == start.month }
+        if (thisMonth != null) return thisMonth
+    }
     val lastDay = lastDayOfDayRange(start)
     val monthTooShort = !hasDay(start.date, lastDay)
-    val passed = if (monthOnly) {
+    val passed = if (monthOnly && !weekdayWithDate) {
         start.year * 12 + start.month.ordinal < now.year * 12 + now.month.ordinal
     } else {
         start < now
     }
     if (!passed && !monthTooShort) return start
-
-    val weekdayWithDate = TimeUnit.WEEK in tagsTimeStart && period != DateTimeUnit.WEEK
 
     for (n in 1..LIMIT) {
         var date = start.date.plus(n, period)
