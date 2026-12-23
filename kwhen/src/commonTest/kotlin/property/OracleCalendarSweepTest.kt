@@ -7,8 +7,11 @@ import ap.panini.kwhen.testing.daysIn
 import ap.panini.kwhen.testing.en
 import ap.panini.kwhen.testing.invariantViolations
 import ap.panini.kwhen.testing.parserAt
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.plus
 import kotlin.test.Test
 
 /**
@@ -54,6 +57,28 @@ class OracleCalendarSweepTest {
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+
+    /** With `preferFuture`, a date without a year is the first such date from today on; one with a year is as written. */
+    @Test
+    fun everyDayOfTheYearInTheFuture() = collectFailures("future calendar sweep") {
+        for (anchorDate in listOf(LocalDate(2025, 6, 11), LocalDate(2024, 12, 31), LocalDate(2027, 1, 1))) {
+            val parser = parserAt(LocalDateTime(anchorDate, LocalTime(8, 0)), en(preferFuture = true))
+            for (format in DATE_FORMATS) for (month in 1..12) for (day in 1..daysIn(anchorDate.year, month)) {
+                val written = LocalDate(anchorDate.year, month, day)
+                val expected = if (TimeUnit.YEAR in format.specifies) written else {
+                    generateSequence(anchorDate) { it.plus(1, DateTimeUnit.DAY) }
+                        .first { it.month == written.month && it.day == day }
+                }
+                val input = "remind me ${format.render(written, false)} please"
+                case("$anchorDate ${format.name} '$input'") {
+                    val parsed = parser.parse(input)
+                    record(invariantViolations(input, parsed))
+                    checkEquals(listOf(LocalDateTime(expected, LocalTime(8, 0))), parsed.map { it.start }) { "start" }
+                    checkEquals(listOf(format.specifies), parsed.map { it.specifiedStart }) { "specifiedStart" }
                 }
             }
         }

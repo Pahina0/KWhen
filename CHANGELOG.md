@@ -7,6 +7,24 @@ breaking changes; a patch bump (0.x.y) never does.
 
 ## [Unreleased]
 
+### Added
+
+- `ENConfig(preferFuture = true)` moves a date or time that has already passed to its next occurrence. In December
+  2026, "in june" is June 2027 instead of June 2026; "the 3rd" moves to next month, "monday at 7am" to next Monday
+  and "7am" to tomorrow. Ranges and recurrences move with their start. Relative words ("yesterday", "this morning")
+  and dates with a year stay as written. "the 31st" in a 30-day month is the next month's instead of no result.
+  It is off by default, so results don't change unless you turn it on. Also readable as `Config.preferFuture`.
+
+### Changed
+
+- **Breaking (binary only):** the `ENConfig` constructor has a new last parameter. Source code compiles unchanged, but
+  code compiled against 0.2.0 has to be recompiled.
+
+### Fixed
+
+- A time before a recurring day that the current month lacks keeps the day: "7am every 31st" said in June starts on
+  31 July, not 1 July.
+
 ## [0.2.0] - 2026-12-23
 
 This release reworks the public API and breaks source and binary compatibility with 0.1.x.

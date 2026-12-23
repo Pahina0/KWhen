@@ -27,9 +27,14 @@ class FuzzTest {
         .toEpochMilliseconds()
 
     @Test
-    fun testFuzzShuffledVocabularyAndNumbers() {
+    fun testFuzzShuffledVocabularyAndNumbers() = fuzzVocabulary(ENConfig(timeZone = zone))
+
+    @Test
+    fun testFuzzShuffledVocabularyPreferringFuture() = fuzzVocabulary(ENConfig(timeZone = zone, preferFuture = true))
+
+    private fun fuzzVocabulary(config: ENConfig) {
         val rng = Random(seed = 1337)
-        val parser = TimeParser(ENConfig(timeZone = zone), clock = fixedClock(anchorMillis))
+        val parser = TimeParser(config, clock = fixedClock(anchorMillis))
         val failures = FailureCollector()
         val totalIterations = 1000
 

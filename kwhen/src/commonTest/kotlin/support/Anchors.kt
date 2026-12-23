@@ -63,7 +63,8 @@ internal fun en(
     use24: Boolean = false,
     useEuropeanDate: Boolean = false,
     timeZone: TimeZone = Zones.UTC,
-): ENConfig = ENConfig(morning, afternoon, evening, night, use24, useEuropeanDate, timeZone)
+    preferFuture: Boolean = false,
+): ENConfig = ENConfig(morning, afternoon, evening, night, use24, useEuropeanDate, timeZone, preferFuture)
 
 /** A parser whose clock is stuck at [anchor] read in [config]'s zone. */
 internal fun parserAt(

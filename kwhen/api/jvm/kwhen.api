@@ -54,13 +54,14 @@ public abstract class ap/panini/kwhen/TimeUnit : java/lang/Enum {
 }
 
 public abstract class ap/panini/kwhen/configs/Config {
-	public synthetic fun <init> (Lkotlinx/datetime/TimeZone;Lkotlin/time/Instant;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlinx/datetime/TimeZone;ZLkotlin/time/Instant;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getPreferFuture ()Z
 	public final fun getTimeZone ()Lkotlinx/datetime/TimeZone;
 }
 
 public final class ap/panini/kwhen/configs/ENConfig : ap/panini/kwhen/configs/Config {
-	public fun <init> (IIIIZZLkotlinx/datetime/TimeZone;)V
-	public synthetic fun <init> (IIIIZZLkotlinx/datetime/TimeZone;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (IIIIZZLkotlinx/datetime/TimeZone;Z)V
+	public synthetic fun <init> (IIIIZZLkotlinx/datetime/TimeZone;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAfternoon ()I
 	public final fun getEvening ()I

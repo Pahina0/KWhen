@@ -1,0 +1,221 @@
+package ap.panini.kwhen.en
+
+import ap.panini.kwhen.TimeParser
+import ap.panini.kwhen.TimeUnit.DAY
+import ap.panini.kwhen.TimeUnit.HOUR
+import ap.panini.kwhen.TimeUnit.MINUTE
+import ap.panini.kwhen.TimeUnit.MONTH
+import ap.panini.kwhen.TimeUnit.WEEK
+import ap.panini.kwhen.TimeUnit.YEAR
+import ap.panini.kwhen.testing.assertNone
+import ap.panini.kwhen.testing.assertSingle
+import ap.panini.kwhen.testing.collectFailures
+import ap.panini.kwhen.testing.en
+import ap.panini.kwhen.testing.invariantViolations
+import ap.panini.kwhen.testing.parserAt
+import kotlinx.datetime.LocalDateTime
+import kotlin.test.Test
+
+/** `ENConfig(preferFuture = true)`: whatever has already passed moves to its next occurrence. */
+class PreferFutureTest {
+
+    /** Wednesday 11 June 2025, 12:00. */
+    private val noon = at(2025, 6, 11, 12)
+    private val parser = future(noon)
+    private val current = parserAt(noon)
+
+    private fun at(year: Int, month: Int, day: Int, hour: Int = 12, minute: Int = 0) =
+        LocalDateTime(year, month, day, hour, minute)
+
+    private fun future(anchor: LocalDateTime, use24: Boolean = false): TimeParser =
+        parserAt(anchor, en(use24 = use24, preferFuture = true))
+
+    @Test
+    fun juneSaidInDecember() {
+        val december = at(2026, 12, 23)
+        parserAt(december).assertSingle("in june") { start(at(2026, 6, 23)); specifiedStart(MONTH) }
+        future(december).assertSingle("in june") {
+            text("in june"); range(0..6)
+            start(at(2027, 6, 23)); end(null)
+            specifiedStart(MONTH); specifiedEnd(); noRecurrence()
+        }
+    }
+
+    @Test
+    fun monthsAndDates() {
+        parser.assertSingle("in may") { start(at(2026, 5, 11)) }
+        parser.assertSingle("in july") { start(at(2025, 7, 11)) }
+        for (text in listOf("june 5", "the 5th of june", "6/5")) {
+            parser.assertSingle(text) { start(at(2026, 6, 5)); specifiedStart(MONTH, DAY) }
+            current.assertSingle(text) { start(at(2025, 6, 5)); specifiedStart(MONTH, DAY) }
+        }
+        parser.assertSingle("june 20") { start(at(2025, 6, 20)) }
+        parser.assertSingle("june 11") { start(noon) }
+        parser.assertSingle("june 11 at 7am") { start(at(2026, 6, 11, 7)); specifiedStart(MONTH, DAY, HOUR, MINUTE) }
+        parser.assertSingle("june 11 at 5pm") { start(at(2025, 6, 11, 17)) }
+        parser.assertSingle("this june") { start(noon) }
+    }
+
+    @Test
+    fun aMonthHasPassedOnlyOnceItIsOver() {
+        parser.assertSingle("in june") { start(noon) }
+        parser.assertSingle("in june at 7am") { start(at(2025, 6, 11, 7)) }
+        future(at(2025, 7, 1)).assertSingle("in june at 7am") { start(at(2026, 6, 1, 7)) }
+    }
+
+    @Test
+    fun daysOfTheMonth() {
+        parser.assertSingle("on the 3rd") { start(at(2025, 7, 3)); specifiedStart(DAY) }
+        current.assertSingle("on the 3rd") { start(at(2025, 6, 3)) }
+        parser.assertSingle("on the 11th") { start(noon) }
+        parser.assertSingle("on the 20th") { start(at(2025, 6, 20)) }
+        future(at(2025, 12, 11)).assertSingle("on the 3rd") { start(at(2026, 1, 3)) }
+    }
+
+    @Test
+    fun daysThatSomeMonthsAndYearsLack() {
+        future(at(2025, 1, 31)).assertSingle("the 31st at 7am") { start(at(2025, 3, 31, 7)) }
+        future(at(2024, 6, 11)).assertSingle("feb 29") { start(at(2028, 2, 29)) }
+        parser.assertNone("feb 29")
+
+        parser.assertSingle("on the 31st") { start(at(2025, 7, 31)); specifiedStart(DAY) }
+        parser.assertSingle("7am on the 31st") { start(at(2025, 7, 31, 7)); specifiedStart(DAY, HOUR, MINUTE) }
+        parser.assertSingle("the 31st at 7am") { start(at(2025, 7, 31, 7)) }
+        parser.assertNone("june the 31st")
+        current.assertNone("on the 31st")
+    }
+
+    @Test
+    fun weekdays() {
+        parser.assertSingle("wednesday at 7am") { start(at(2025, 6, 18, 7)); specifiedStart(WEEK, HOUR, MINUTE) }
+        current.assertSingle("wednesday at 7am") { start(at(2025, 6, 11, 7)) }
+        parser.assertSingle("wednesday") { start(noon) }
+        parser.assertSingle("wednesday at 5pm") { start(at(2025, 6, 11, 17)) }
+        parser.assertSingle("monday at 7am") { start(at(2025, 6, 16, 7)) }
+        // 16 June 2026 is a Tuesday: the weekday wins, on the closest Monday before it
+        future(at(2025, 12, 23)).assertSingle("monday june 16") { start(at(2026, 6, 15)) }
+    }
+
+    @Test
+    fun clockTimes() {
+        parser.assertSingle("at 7am") { start(at(2025, 6, 12, 7)); specifiedStart(HOUR, MINUTE) }
+        current.assertSingle("at 7am") { start(at(2025, 6, 11, 7)) }
+        parser.assertSingle("at 12pm") { start(noon) }
+        parser.assertSingle("at 5pm") { start(at(2025, 6, 11, 17)) }
+        parser.assertSingle("in the morning") { start(at(2025, 6, 12, 9)); specifiedStart(HOUR) }
+        parser.assertSingle("in the evening") { start(at(2025, 6, 11, 18)) }
+        future(noon, use24 = true).assertSingle("at 7") { start(at(2025, 6, 12, 7)) }
+        future(at(2025, 12, 31)).assertSingle("at 7am") { start(at(2026, 1, 1, 7)) }
+    }
+
+    @Test
+    fun relativeWordsAndWrittenYearsNeverMove() {
+        for (text in listOf(
+            "yesterday", "yesterday at 5pm", "yesterday morning", "today", "today at 7am", "7am today",
+            "this morning", "this morning at 8am", "now", "this week", "this month", "this year",
+            "june 5 2024", "may 2025", "6/5/2025", "tomorrow", "in 3 days", "next week",
+            "from 7am until tomorrow", "june 3 until today", "from june 3 to july 10 2025",
+        )) {
+            val expected = current.assertSingle(text)
+            parser.assertSingle(text) {
+                start(expected.start); end(expected.end)
+                specifiedStart(*expected.specifiedStart.toTypedArray())
+                specifiedEnd(*expected.specifiedEnd.toTypedArray())
+            }
+        }
+        // yesterday names its month here, and must not be read as next year's 31 May
+        future(at(2025, 6, 1)).assertSingle("yesterday") { start(at(2025, 5, 31)); specifiedStart(DAY, MONTH) }
+        future(at(2025, 6, 11, 22)).assertSingle("tonight") { start(at(2025, 6, 11, 20)) }
+    }
+
+    @Test
+    fun clockRanges() {
+        parser.assertSingle("from 9am to 5pm") {
+            start(at(2025, 6, 12, 9)); end(at(2025, 6, 12, 17))
+            specifiedStart(HOUR, MINUTE); specifiedEnd(HOUR, MINUTE)
+        }
+        parser.assertSingle("from 9am to 8am") { start(at(2025, 6, 12, 9)); end(at(2025, 6, 13, 8)) }
+        parser.assertSingle("from 1pm to 5pm") { start(at(2025, 6, 11, 13)); end(at(2025, 6, 11, 17)) }
+        parser.assertSingle("wednesday from 9am to 5pm") { start(at(2025, 6, 18, 9)); end(at(2025, 6, 18, 17)) }
+        parser.assertSingle("june 3 from 9am to 5pm") { start(at(2026, 6, 3, 9)); end(at(2026, 6, 3, 17)) }
+        // 3:30 comes round after midnight, so the end names a day of its own
+        future(at(2025, 6, 11, 16)).assertSingle("from 3pm to 3:30") {
+            start(at(2025, 6, 12, 15)); end(at(2025, 6, 13, 3, 30))
+        }
+    }
+
+    @Test
+    fun datedRanges() {
+        parser.assertSingle("from june 3 to june 10") { start(at(2026, 6, 3)); end(at(2026, 6, 10)) }
+        parser.assertSingle("from june 3 to july 10") { start(at(2026, 6, 3)); end(at(2026, 7, 10)) }
+        parser.assertSingle("from the 3rd to the 5th") { start(at(2025, 7, 3)); end(at(2025, 7, 5)) }
+        parser.assertSingle("from 7am until the 15th") { start(at(2025, 6, 12, 7)); end(at(2025, 6, 15)) }
+        future(at(2026, 12, 23)).assertSingle("from december 20 to january 5") {
+            start(at(2027, 12, 20)); end(at(2028, 1, 5))
+        }
+        // the end names only its day, so it first goes to the month after the start, then a year on with it
+        parser.assertSingle("june 11 at 7am until the 5th") { start(at(2026, 6, 11, 7)); end(at(2026, 7, 5)) }
+        // Friday 15 May 2026, not a year after Friday 13 June 2025
+        parser.assertSingle("monday in may until friday") { start(at(2026, 5, 11)); end(at(2026, 5, 15)) }
+        parser.assertSingle("until may") { start(noon); end(at(2026, 5, 11)) }
+    }
+
+    @Test
+    fun durations() {
+        parser.assertSingle("7am for 2 hours") { start(at(2025, 6, 12, 7)); end(at(2025, 6, 12, 9)) }
+        parser.assertSingle("7am for 2 days") { start(at(2025, 6, 12, 7)); end(at(2025, 6, 14, 7)) }
+        parser.assertSingle("for 3 days from june 3rd") { start(at(2026, 6, 3)); end(at(2026, 6, 6)) }
+        parser.assertSingle("june 5 for 1 year") { start(at(2026, 6, 5)); end(at(2027, 6, 5)); specifiedEnd(YEAR) }
+        future(at(2025, 5, 31)).assertSingle("the 30th for 3 days") { start(at(2025, 6, 30)); end(at(2025, 7, 3)) }
+    }
+
+    @Test
+    fun recurrences() {
+        parser.assertSingle("every day at 7am") { start(at(2025, 6, 12, 7)); recurrence(DAY) }
+        parser.assertSingle("every wednesday at 7am") { start(at(2025, 6, 18, 7)); recurrence(WEEK) }
+        parser.assertSingle("every 5th") { start(at(2025, 7, 5)); recurrence(MONTH) }
+        parser.assertSingle("every june 5th") { start(at(2026, 6, 5)); recurrence(YEAR) }
+        parser.assertSingle("daily") { start(noon); recurrence(DAY) }
+    }
+
+    @Test
+    fun eachStartOfAListMovesOnItsOwn() {
+        parser.assertSingle("wednesday and friday at 7am") { starts(at(2025, 6, 13, 7), at(2025, 6, 18, 7)) }
+        parser.assertSingle("wednesday and friday from 9am to 5pm") {
+            occurrences(
+                at(2025, 6, 13, 9) to at(2025, 6, 13, 17),
+                at(2025, 6, 18, 9) to at(2025, 6, 18, 17),
+            )
+        }
+        parser.assertSingle("june 5 and june 20") { starts(at(2025, 6, 20), at(2026, 6, 5)) }
+        parser.assertSingle("yesterday and the 3rd") { starts(at(2025, 6, 10), at(2025, 7, 3)) }
+    }
+
+    @Test
+    fun combinationsNeverStartInThePastOrEndBeforeTheyStart() = collectFailures("prefer future") {
+        val dates = listOf("", "june 5", "july 4", "in may", "the 3rd", "the 31st", "wednesday", "monday", "friday the 13th", "monday in may")
+        val times = listOf("", "at 7am", "at 3", "in the morning", "at 10:30")
+        val ends = listOf("", "to 5pm", "to 9", "to noon", "for 3 hours", "for 2 weeks", "for 1 year", "until friday", "until june 8", "until the 5th")
+        for (anchor in listOf(noon, at(2024, 2, 29, 23, 30), at(2025, 12, 31, 23, 30), at(2025, 1, 31, 0, 0))) {
+            val parser = future(anchor)
+            for (d in dates) for (t in times) for (e in ends) {
+                for (words in listOf(listOf(d, t, e), listOf(t, d, e), listOf(e, d, t))) {
+                    val input = words.filter { it.isNotEmpty() }.joinToString(" ")
+                    case("$anchor '$input'") {
+                        val parsed = parser.parse(input)
+                        record(invariantViolations(input, parsed))
+                        val past = parsed.filter { it.start < anchor }
+                        check(past.isEmpty()) { "starts in the past: ${past.map { "'${it.text}' -> ${it.start}" }}" }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aTimeBeforeARecurring31stKeepsTheDay() {
+        // was 1 July, with or without preferFuture
+        current.assertSingle("7am every 31st") { start(at(2025, 7, 31, 7)); recurrence(MONTH) }
+        parser.assertSingle("7am every 31st") { start(at(2025, 7, 31, 7)); recurrence(MONTH) }
+    }
+}

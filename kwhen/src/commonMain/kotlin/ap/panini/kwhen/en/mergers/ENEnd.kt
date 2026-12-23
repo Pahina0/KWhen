@@ -69,6 +69,7 @@ internal class ENEnd(override val config: ENConfig) : MergerWhitespaceTrimmed(co
                 tagsTimeEnd = left.tagsTimeEnd + left.generalTimeTag,
                 generalTimeTag = left.generalTimeTag,
                 generalNumber = left.generalNumber,
+                duration = left.generalNumber to left.generalTimeTag,
             )
         }
 

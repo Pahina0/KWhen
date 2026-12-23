@@ -89,6 +89,9 @@ val config = ENConfig(
     // Interpret ambiguous numeric dates as DD/MM/YYYY (default is false: MM/DD/YYYY)
     useEuropeanDate = true,
 
+    // Move dates and times that have already passed to their next occurrence (default is false)
+    preferFuture = true,
+
     // Time zone results are expressed in (defaults to the system time zone)
     timeZone = TimeZoneContext.System.get("Europe/London"),
 )
@@ -96,6 +99,20 @@ val config = ENConfig(
 val parser = TimeParser(config)
 val parsed = parser.parse("Conference runs on 05/08 at 14:00") // Interpreted as August 5th
 ```
+
+### Past or future
+
+A date without a year, or a time without a date, can be read as the current one or the next one. `preferFuture` chooses. For text parsed on 23 December 2026 at 12:00:
+
+| Text | `preferFuture = false` (default) | `preferFuture = true` |
+|---|---|---|
+| `"in june"` | June 2026 | June 2027 |
+| `"june 5"` | 5 June 2026 | 5 June 2027 |
+| `"on the 3rd"` | 3 December 2026 | 3 January 2027 |
+| `"wednesday at 7am"` (said on a Wednesday) | today at 07:00 | 30 December at 07:00 |
+| `"at 7am"` | today at 07:00 | tomorrow at 07:00 |
+
+Only what has already passed moves: `"in december"` stays in December 2026 either way. Relative words (`"yesterday"`, `"this morning"`) and dates with a year are never moved.
 
 ### Reference time
 
