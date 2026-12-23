@@ -7,6 +7,11 @@ breaking changes; a patch bump (0.x.y) never does.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-23
+
+Adds an option to prefer future dates and fixes how ranges end. Kotlin code needs no changes, and anything compiled
+against 0.2.0 keeps running. Java source that calls the `ENConfig` constructor has to pass the new last argument.
+
 ### Added
 
 - `ENConfig(preferFuture = true)` moves a date or time that has already passed to its next occurrence. In December
@@ -16,11 +21,6 @@ breaking changes; a patch bump (0.x.y) never does.
   "friday the 13th" is the next date that is both, and "from the 3rd to the 31st" goes to the first month that has both days.
   "this week", "this month" and "this year" limit a move: "every day at 7am this week" begins tomorrow, if that is this week.
   It is off by default, so results don't change unless you turn it on. Also readable as `Config.preferFuture`.
-
-### Changed
-
-- **Breaking (binary only):** the `ENConfig` constructor has a new last parameter. Source code compiles unchanged, but
-  code compiled against 0.2.0 has to be recompiled.
 
 ### Fixed
 
@@ -245,7 +245,8 @@ Replace `ap.panini.kwhen.DayOfWeek` with `kotlinx.datetime.DayOfWeek`, and `dayO
 - Relative times and time zones ([#5](https://github.com/Pahina0/KWhen/pull/5)).
 - Weekday lists with a time, such as `every mon, tues, thurs at 6`.
 
-[Unreleased]: https://github.com/Pahina0/KWhen/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Pahina0/KWhen/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/Pahina0/KWhen/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/Pahina0/KWhen/compare/v0.1.4...v0.2.0
 [0.1.4]: https://github.com/Pahina0/KWhen/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/Pahina0/KWhen/compare/v0.1.2...v0.1.3

@@ -23,6 +23,7 @@ abstract enum class ap.panini.kwhen/TimeUnit : kotlin/Enum<ap.panini.kwhen/TimeU
 }
 
 final class ap.panini.kwhen.configs/ENConfig : ap.panini.kwhen.configs/Config { // ap.panini.kwhen.configs/ENConfig|null[0]
+    constructor <init>(kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlinx.datetime/TimeZone = ...) // ap.panini.kwhen.configs/ENConfig.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Boolean;kotlin.Boolean;kotlinx.datetime.TimeZone){}[0]
     constructor <init>(kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlinx.datetime/TimeZone = ..., kotlin/Boolean = ...) // ap.panini.kwhen.configs/ENConfig.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Boolean;kotlin.Boolean;kotlinx.datetime.TimeZone;kotlin.Boolean){}[0]
 
     final val afternoon // ap.panini.kwhen.configs/ENConfig.afternoon|{}afternoon[0]

@@ -47,6 +47,18 @@ public class ENConfig private constructor(
         preferFuture: Boolean = false,
     ) : this(morning, afternoon, evening, night, use24, useEuropeanDate, timeZone, preferFuture, null, PatternCache())
 
+    /** The 0.2.0 constructor, kept so that code compiled against it still runs. New code can't call it. */
+    @Deprecated("Kept for binary compatibility with 0.2.0", level = DeprecationLevel.HIDDEN)
+    public constructor(
+        morning: Int = 9,
+        afternoon: Int = 15,
+        evening: Int = 18,
+        night: Int = 20,
+        use24: Boolean = false,
+        useEuropeanDate: Boolean = false,
+        timeZone: TimeZone = TimeZoneContext.System.currentTimeZone(),
+    ) : this(morning, afternoon, evening, night, use24, useEuropeanDate, timeZone, false, null, PatternCache())
+
     override fun instance(): Controller = ENController(this)
 
     override fun withReference(now: Instant): ENConfig =

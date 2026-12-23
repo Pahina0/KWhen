@@ -82,7 +82,7 @@ tasks.withType<Test> {
  * maven central user & pw should be auth token from maven central
  * */
 mavenPublishing {
-    coordinates("io.github.pahinaa.kwhen", "kwhen", "0.2.0")
+    coordinates("io.github.pahinaa.kwhen", "kwhen", "0.2.1")
 
     publishToMavenCentral()
     if (project.hasProperty("signingInMemoryKey") || project.hasProperty("signing.keyId")) {
