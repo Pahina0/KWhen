@@ -252,4 +252,34 @@ class FixedBugsTest {
         }
         noon.assertNone("for 3 days on the 31st")
     }
+
+    @Test
+    fun aDayOfThisOrNextMonth() {
+        // "of" used to split these in two: "the 3rd" and "next month"
+        val future = parserAt(LocalDateTime(2025, 6, 11, 12, 0), en(preferFuture = true))
+        for (parser in listOf(noon, future)) {
+            parser.assertSingle("due on the 3rd of this month") {
+                text("on the 3rd of this month"); range(4..27)
+                start(LocalDateTime(2025, 6, 3, 12, 0)); end(null)
+                specifiedStart(DAY, MONTH); specifiedEnd(); noRecurrence()
+            }
+            parser.assertSingle("the 3rd of next month at 7am") {
+                start(LocalDateTime(2025, 7, 3, 7, 0)); specifiedStart(DAY, MONTH, HOUR, MINUTE)
+            }
+            parser.assertSingle("the 31st of next month") { start(LocalDateTime(2025, 7, 31, 12, 0)) }
+            parser.assertSingle("from the 20th of this month to the 3rd of next month") {
+                start(LocalDateTime(2025, 6, 20, 12, 0)); end(LocalDateTime(2025, 7, 3, 12, 0))
+            }
+            parser.assertSingle("friday the 13th of this month") { start(LocalDateTime(2025, 6, 13, 12, 0)) }
+            parser.assertNone("the 31st of this month") // June has 30 days
+        }
+        val december = LocalDateTime(2025, 12, 31, 16, 0)
+        for (parser in listOf(parserAt(december), parserAt(december, en(preferFuture = true)))) {
+            for (text in listOf("7am on the 3rd of next month", "the 3rd of next month at 7am")) {
+                parser.assertSingle(text) {
+                    start(LocalDateTime(2026, 1, 3, 7, 0)); specifiedStart(DAY, MONTH, YEAR, HOUR, MINUTE)
+                }
+            }
+        }
+    }
 }

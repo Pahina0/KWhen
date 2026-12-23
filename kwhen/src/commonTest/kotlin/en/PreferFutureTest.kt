@@ -193,9 +193,11 @@ class PreferFutureTest {
 
     @Test
     fun combinationsNeverStartInThePastOrEndBeforeTheyStart() = collectFailures("prefer future") {
-        val dates = listOf("", "june 5", "july 4", "in may", "the 3rd", "the 31st", "wednesday", "monday", "friday the 13th", "monday in may")
+        val dates = listOf("", "june 5", "july 4", "in may", "the 3rd", "the 31st", "wednesday", "monday", "friday the 13th", "monday in may",
+            "june 5 and june 20", "wednesday and friday", "monday in june", "every day", "the 3rd of next month")
         val times = listOf("", "at 7am", "at 3", "in the morning", "at 10:30")
-        val ends = listOf("", "to 5pm", "to 9", "to noon", "for 3 hours", "for 2 weeks", "for 1 year", "until friday", "until june 8", "until the 5th")
+        val ends = listOf("", "to 5pm", "to 9", "to noon", "for 3 hours", "for 2 weeks", "for 1 year", "until friday", "until june 8", "until the 5th",
+            "until the 31st", "until june 20", "to 3:30", "for 3 days", "for 2 days until 5pm")
         for (anchor in listOf(noon, at(2024, 2, 29, 23, 30), at(2025, 12, 31, 23, 30), at(2025, 1, 31, 0, 0))) {
             val parser = future(anchor)
             for (d in dates) for (t in times) for (e in ends) {

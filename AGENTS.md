@@ -72,6 +72,7 @@ flowchart TD
 * Special semantic mergers:
   * `MergerGeneralTags`: Combines standalone quantities (e.g., `"3"`) with units (e.g., `"hours"`).
   * `ENBegin`: Processes preposition prefixes (`"starting from"`, `"at"`, `"on"`, `"next"`).
+  * `ENOfMonth`: Puts a day into a relative month (`"the 3rd"` + `"of"` + `"next month"`).
   * `ENEnd`: Handles range bounds (`"to"`, `"until"`, `"ends"`, `"for"`).
   * `ENRepeat`: Resolves recurrence indicators (`"every"`, `"every other"`).
   * `MergerConsecutive`: Unifies consecutive non-conflicting temporal markers (e.g., `"tomorrow"` + `"at 5pm"`).
@@ -152,7 +153,7 @@ kwhen/
 │       │   │   ├── Constants.kt   # English dictionaries (months, weekdays, amounts, ordinals)
 │       │   │   ├── ENController.kt# English pipeline wiring
 │       │   │   ├── parsers/       # ENBasicDate, ENBasicTime, ENDayOfWeek, ENMonthDayYear, ...
-│       │   │   └── mergers/       # ENBegin, ENEnd, ENRepeat, ENList
+│       │   │   └── mergers/       # ENBegin, ENOfMonth, ENEnd, ENRepeat, ENList
 │       │   └── util/
 │       │       └── Util.kt        # LocalDateTime copy/merge/general math utilities
 │       └── commonTest/kotlin/

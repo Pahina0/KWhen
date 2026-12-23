@@ -33,6 +33,8 @@ breaking changes; a patch bump (0.x.y) never does.
 - An end on a day that a month lacks skips that month: "from june 3 to the 31st" said in May ends on 31 July, not 30 June.
 - A duration after a list applies to every start: in "wednesday and friday at 7am for 3 days" both last 3 days, and in
   "at 9am and 2pm for 1 hour" both last an hour. Before, all of them shared the end of the last one named.
+- "the 3rd of this month" and "the 3rd of next month" are one result on that day, not "the 3rd" and "next month"
+  separately. "the 31st of this month" said in June gives no result.
 
 ## [0.2.0] - 2026-12-23
 
