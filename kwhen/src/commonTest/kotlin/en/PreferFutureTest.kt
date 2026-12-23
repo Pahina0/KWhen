@@ -394,4 +394,18 @@ class PreferFutureTest {
             future(evening).assertSingle(text) { start(expected) }
         }
     }
+
+    @Test
+    fun anImpossibleEndDateGivesNoResult() {
+        // used to be a made-up range that began on "the 31st"
+        parser.assertNone("until june the 31st")
+        current.assertNone("until june the 31st")
+        // July and August do have the days named here
+        parser.assertSingle("on the 31st until august 5") {
+            text("on the 31st until august 5"); range(0..25)
+            start(at(2025, 7, 31)); end(at(2025, 8, 5))
+            specifiedStart(DAY); specifiedEnd(MONTH, DAY); noRecurrence()
+        }
+        parser.assertSingle("on the 31st until september") { start(at(2025, 7, 31)); end(at(2025, 9, 11)) }
+    }
 }

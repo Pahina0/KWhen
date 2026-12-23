@@ -2,6 +2,7 @@ package ap.panini.kwhen
 
 import ap.panini.kwhen.configs.Config
 import ap.panini.kwhen.util.copy
+import ap.panini.kwhen.util.daysInMonth
 import ap.panini.kwhen.util.getDateTimeWithGeneral
 import ap.panini.kwhen.util.mergeTime
 import ap.panini.kwhen.util.nextClockReading
@@ -36,6 +37,9 @@ internal data class DateTime(
 
     /** A day of the month ("the 31st") that the reference month lacks; it needs a month word to mean a date. */
     val dayNeedsMonth: Boolean = false,
+
+    /** The text gives that day a month that lacks it ("until june the 31st"), so no other month will do. */
+    val noSuchDate: Boolean = false,
 
     /** The end is a bare hour on a 12-hour dial ("to 5"): it is the first such reading after the start. */
     val endOnDial: Boolean = false,
@@ -220,6 +224,11 @@ internal data class DateTime(
         val needsMonth = flagged != null &&
             (TimeUnit.MONTH !in mergedTagsTimeStart || mergedStartTime.day != flagged.startTime.day)
 
+        // "until june" + "the 31st"
+        val bareEndMonth = endTime?.takeIf { TimeUnit.MONTH in tagsTimeEnd && TimeUnit.DAY !in tagsTimeEnd && tagsTimeStart.isEmpty() }
+        val endMonthTooShort = other.dayNeedsMonth && bareEndMonth != null &&
+            other.startTime.day > daysInMonth(bareEndMonth.year, bareEndMonth.month.number)
+
         val dates = listOf(this, other).filter { TimeUnit.DAY in it.tagsTimeStart }
         val clockStart = dates.isNotEmpty() && dates.all { it.startDateFromClock }
 
@@ -230,6 +239,7 @@ internal data class DateTime(
 
         return copy(
             dayNeedsMonth = needsMonth,
+            noSuchDate = noSuchDate || other.noSuchDate || endMonthTooShort,
             startDateFromClock = clockStart,
             endDateFromClock = clockEnd,
             endOnDial = onDial,

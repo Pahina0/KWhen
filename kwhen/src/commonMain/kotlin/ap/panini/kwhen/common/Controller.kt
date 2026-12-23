@@ -183,7 +183,7 @@ internal abstract class Controller(open val config: Config) {
             // "the 31st" in a 30-day month that no month word fixed up, and that doesn't recur, names no real date,
             // unless the next month's will do
             for (date in curTimes.filter {
-                val nextMonthWillDo = config.preferFuture && TimeUnit.MONTH !in it.tagsTimeStart
+                val nextMonthWillDo = config.preferFuture && TimeUnit.MONTH !in it.tagsTimeStart && !it.noSuchDate
                 it.points != 0 && !(it.dayNeedsMonth && it.repeatTag == null && !nextMonthWillDo)
             }) {
                 // random numbers or unmerged general time words with no tags
