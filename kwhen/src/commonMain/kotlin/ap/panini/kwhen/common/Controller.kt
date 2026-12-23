@@ -204,7 +204,11 @@ internal abstract class Controller(open val config: Config) {
                                 when (tag) {
                                     TimeUnit.SECOND -> it.copy(second = date.startTime.second)
                                     TimeUnit.MINUTE -> it.copy(minute = date.startTime.minute)
-                                    TimeUnit.HOUR -> it.copy(hour = date.startTime.hour)
+                                    TimeUnit.HOUR -> it.copy(
+                                        hour = date.startTime.hour,
+                                        // as in mergeTime: a minute nobody wrote comes with the hour
+                                        minute = date.startTime.minute.takeIf { TimeUnit.MINUTE !in mergeTo.tagsTimeStart },
+                                    )
                                     TimeUnit.DAY -> it.copy(dayOfMonth = date.startTime.day)
                                     TimeUnit.WEEK -> { it }
                                     TimeUnit.MONTH -> it.copy(monthNumber = date.startTime.month.number)

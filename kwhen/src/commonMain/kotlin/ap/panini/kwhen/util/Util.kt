@@ -175,7 +175,8 @@ internal fun LocalDateTime.mergeTime(
     if (TimeUnit.MONTH in tags) m = other.month.number
     if (TimeUnit.DAY in tags) d = other.day
     if (TimeUnit.HOUR in tags) hr = other.hour
-    if (TimeUnit.MINUTE in tags) min = other.minute
+    // an hour without a written minute ("morning") brings its own minute, not the one this time had
+    if (TimeUnit.MINUTE in tags || TimeUnit.HOUR in tags) min = other.minute
     if (TimeUnit.SECOND in tags) sec = other.second
 
     return copy(
