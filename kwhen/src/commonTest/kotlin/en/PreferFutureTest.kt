@@ -296,4 +296,23 @@ class PreferFutureTest {
             occurrences(at(2025, 6, 20) to at(2025, 6, 23), at(2026, 6, 5) to at(2026, 6, 8))
         }
     }
+
+    @Test
+    fun aWrittenEndOutlivesADurationWhenTheStartMoves() {
+        // used to end at 9am, two days after the start to the hour
+        parser.assertSingle("june 3 at 9am for 2 days until 5pm") {
+            text("june 3 at 9am for 2 days until 5pm"); range(0..33)
+            start(at(2026, 6, 3, 9)); end(at(2026, 6, 5, 17))
+            specifiedStart(MONTH, DAY, HOUR, MINUTE); specifiedEnd(DAY, HOUR, MINUTE); noRecurrence()
+        }
+        parser.assertSingle("wednesday at 7am for 2 days until 5pm") { start(at(2025, 6, 18, 7)); end(at(2025, 6, 20, 17)) }
+        parser.assertSingle("june 3 at 9am for 2 hours until 5pm") { start(at(2026, 6, 3, 9)); end(at(2026, 6, 3, 17)) }
+        parser.assertSingle("june 3 for 2 days until june 9") { start(at(2026, 6, 3)); end(at(2026, 6, 9)) }
+        parser.assertSingle("wednesday and friday at 7am for 2 days until 5pm") {
+            occurrences(
+                at(2025, 6, 13, 7) to at(2025, 6, 15, 17),
+                at(2025, 6, 18, 7) to at(2025, 6, 20, 17),
+            )
+        }
+    }
 }

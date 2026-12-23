@@ -220,7 +220,7 @@ internal data class DateTime(
             endDateFromClock = clockEnd,
             endOnDial = onDial,
             pinned = pinned || other.pinned,
-            duration = duration ?: other.duration,
+            duration = durationWith(other) ?: other.durationWith(this),
             startTime = mergedStartTime,
             endTime = finalEndTime,
             tagsDayOfWeek = tagsDayOfWeek + other.tagsDayOfWeek,
@@ -232,6 +232,16 @@ internal data class DateTime(
             generalNumber = generalNumber ?: other.generalNumber,
             points = points + other.points
         )
+    }
+
+    /**
+     * [duration], unless [other] gives an end that replaces it. An end that is only a time of day still goes with a
+     * number of days ("for 2 days until 5pm"), but not with hours, and one that names a date leaves nothing to count.
+     */
+    private fun durationWith(other: DateTime): Pair<Double, TimeUnit>? {
+        val replaced = duration != null && other.endTime != null && other.duration == null &&
+            (duration.second < TimeUnit.DAY || other.tagsTimeEnd.any { it >= TimeUnit.DAY })
+        return if (replaced) null else duration
     }
 
 }

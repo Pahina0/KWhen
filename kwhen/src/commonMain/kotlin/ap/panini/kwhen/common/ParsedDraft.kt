@@ -93,7 +93,7 @@ internal fun ParsedDraft.toParsed(input: String, config: Config): Parsed {
 private fun ParsedDraft.endFor(start: LocalDateTime, startCount: Int, config: Config): LocalDateTime? {
     val end = endTime ?: return null
     if (startCount == 1) return end
-    if (duration != null) return getDateTimeWithGeneral(duration.first, duration.second, start, config)
+    if (duration != null) return endAfter(start, duration, end, config)
 
     if (writtenEndFields.any { it in dateFields }) {
         if (TimeUnit.WEEK !in tagsTimeEnd || end > start) return rollEndForward(end, start, writtenEndFields, start.date)
@@ -102,6 +102,13 @@ private fun ParsedDraft.endFor(start: LocalDateTime, startCount: Int, config: Co
     }
 
     return clockEndAfter(start, end)
+}
+
+/** [start] plus [duration], at the time of day of [end] if that was given as well ("for 2 days until 5pm"). */
+private fun ParsedDraft.endAfter(start: LocalDateTime, duration: Pair<Double, TimeUnit>, end: LocalDateTime, config: Config): LocalDateTime {
+    val length = getDateTimeWithGeneral(duration.first, duration.second, start, config)
+    val clockWritten = duration.second >= TimeUnit.DAY && TimeUnit.HOUR in tagsTimeEnd
+    return if (clockWritten) length.copy(time = end.time) else length
 }
 
 /** The first moment after [start] that has the time of day of [end]. */
@@ -141,7 +148,7 @@ internal fun ParsedDraft.preferringFuture(config: Config): ParsedDraft {
     if (first in startTime) return moved
 
     return when {
-        duration != null -> moved.copy(endTime = getDateTimeWithGeneral(duration.first, duration.second, first, config))
+        duration != null -> moved.copy(endTime = endAfter(first, duration, end, config))
         writtenEndFields.none { it in dateFields } -> moved.copy(endTime = clockEndAfter(first, end))
         else -> moved
     }
