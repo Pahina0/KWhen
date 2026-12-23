@@ -377,4 +377,21 @@ class PreferFutureTest {
         future(at(2025, 6, 30)).assertSingle("7am this month") { start(at(2025, 6, 30, 7)) }
         for (text in listOf("this week", "this month", "this year")) parser.assertSingle(text) { start(noon) }
     }
+
+    @Test
+    fun thisBeforeAnExactTimeDoesNotPinIt() {
+        // "this" is a pronoun here; the time used to stay on today at 7am
+        parser.assertSingle("remind me to do this 7am") {
+            text("this 7am"); range(16..23)
+            start(at(2025, 6, 12, 7)); end(null)
+            specifiedStart(HOUR, MINUTE); specifiedEnd(); noRecurrence()
+        }
+        parser.assertSingle("this 7:30am") { start(at(2025, 6, 12, 7, 30)) }
+        parser.assertSingle("this 5pm") { start(at(2025, 6, 11, 17)) }
+        for (text in listOf("this noon", "this morning", "this afternoon")) {
+            val evening = at(2025, 6, 11, 21)
+            val expected = parserAt(evening).assertSingle(text).start
+            future(evening).assertSingle(text) { start(expected) }
+        }
+    }
 }
