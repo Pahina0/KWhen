@@ -312,4 +312,96 @@ class FixedBugsTest {
             }
         }
     }
+
+    @Test
+    fun weekdayInTheNextYear() {
+        // reported from a minified Android app, where the parsers shared one cached pattern (see PatternKeyTest)
+        val newYearsEve = LocalDateTime(2026, 12, 31, 12, 0)
+        for (parser in listOf(parserAt(newYearsEve), parserAt(newYearsEve, en(preferFuture = true)))) {
+            parser.assertSingle("on sunday") {
+                text("on sunday"); range(0..8)
+                start(LocalDateTime(2027, 1, 3, 12, 0)); end(null)
+                specifiedStart(WEEK); specifiedEnd(); noRecurrence()
+            }
+        }
+    }
+
+    private val newYearsEve = LocalDateTime(2026, 12, 31, 12, 0)
+    private val onNewYearsEve = listOf(parserAt(newYearsEve), parserAt(newYearsEve, en(preferFuture = true)))
+
+    @Test
+    fun aDateOfARelativeYear() {
+        for (parser in onNewYearsEve) {
+            // used to be two results, "june 5" and "next year"
+            parser.assertSingle("party june 5 of next year") {
+                text("june 5 of next year"); range(6..24)
+                start(LocalDateTime(2027, 6, 5, 12, 0)); end(null)
+                specifiedStart(DAY, MONTH, YEAR); specifiedEnd(); noRecurrence()
+            }
+            parser.assertSingle("the 5th of june of next year at 7am") {
+                start(LocalDateTime(2027, 6, 5, 7, 0)); specifiedStart(DAY, MONTH, YEAR, HOUR, MINUTE)
+            }
+            parser.assertSingle("june of next year") {
+                start(LocalDateTime(2027, 6, 30, 12, 0)); specifiedStart(MONTH, YEAR)
+            }
+            parser.assertSingle("june 5 of this year") { start(LocalDateTime(2026, 6, 5, 12, 0)) }
+            parser.assertSingle("from june 5 of next year to june 9 of next year") {
+                start(LocalDateTime(2027, 6, 5, 12, 0)); end(LocalDateTime(2027, 6, 9, 12, 0))
+            }
+        }
+        // 2029 has no 29 February
+        parserAt(LocalDateTime(2028, 1, 10, 12, 0)).assertNone("feb 29 of next year")
+    }
+
+    @Test
+    fun aYearAfterIn() {
+        for (parser in onNewYearsEve) {
+            // used to give nothing; like "next year", it keeps today's day and month
+            parser.assertSingle("move house in 2028 maybe") {
+                text("in 2028"); range(11..17)
+                start(LocalDateTime(2028, 12, 31, 12, 0)); end(null)
+                specifiedStart(YEAR); specifiedEnd(); noRecurrence()
+            }
+            parser.assertSingle("in 1999") { start(LocalDateTime(1999, 12, 31, 12, 0)) }
+            for (text in listOf("june 5 in 2027", "in 2027 on june 5")) {
+                parser.assertSingle(text) {
+                    text(text); start(LocalDateTime(2027, 6, 5, 12, 0)); specifiedStart(DAY, MONTH, YEAR)
+                }
+            }
+            // amounts and other numbers aren't years
+            parser.assertSingle("in 2000 hours") {
+                text("in 2000 hours"); start(LocalDateTime(2027, 3, 24, 20, 0)); specifiedStart(HOUR)
+            }
+            for (text in listOf("2027", "room 2027", "in 2027.50", "in 2000,000", "in 20271", "in 3027", "in 2000 half hours", "berlin 2027")) {
+                parser.assertNone(text)
+            }
+        }
+    }
+
+    @Test
+    fun yearFirstDates() {
+        for (parser in onNewYearsEve + parserAt(newYearsEve, en(useEuropeanDate = true))) {
+            // used to be "-01-05", an end time today
+            parser.assertSingle("taxes 2027-01-05 please") {
+                text("2027-01-05"); range(6..15)
+                start(LocalDateTime(2027, 1, 5, 12, 0)); end(null)
+                specifiedStart(DAY, MONTH, YEAR); specifiedEnd(); noRecurrence()
+            }
+            for (text in listOf("2027-1-5", "due:2027-01-05", "(2027-01-05)", "in 2027-01-05")) {
+                parser.assertSingle(text) { start(LocalDateTime(2027, 1, 5, 12, 0)) }
+            }
+            for (text in listOf("2027-01-05 at 5pm", "2027-01-05 17:00", "5pm on 2027-01-05")) {
+                parser.assertSingle(text) {
+                    text(text); start(LocalDateTime(2027, 1, 5, 17, 0)); specifiedStart(DAY, MONTH, YEAR, HOUR, MINUTE)
+                }
+            }
+            for (text in listOf("2027-01-05 to 2027-01-09", "from 2027-01-05 until 2027-01-09", "2027-01-05 - 2027-01-09")) {
+                parser.assertSingle(text) {
+                    text(text); start(LocalDateTime(2027, 1, 5, 12, 0)); end(LocalDateTime(2027, 1, 9, 12, 0))
+                    specifiedStart(DAY, MONTH, YEAR); specifiedEnd(DAY, MONTH, YEAR)
+                }
+            }
+            for (text in listOf("2027-02-29", "2027-13-05", "2027-00-10")) parser.assertNone(text)
+        }
+    }
 }

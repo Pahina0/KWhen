@@ -10,6 +10,9 @@ import ap.panini.kwhen.configs.ENConfig
  * @constructor Create empty Merger list
  */
 internal open class MergerList(override val config: ENConfig) : MergerWhitespaceTrimmed(config) {
+    override val patternKey: String
+        get() = "MergerList"
+
     override val betweenMatchPattern: Regex
         get() = ",\\s*|&\\s*".toRegex()
 

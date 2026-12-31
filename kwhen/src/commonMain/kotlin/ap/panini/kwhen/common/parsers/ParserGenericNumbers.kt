@@ -10,6 +10,9 @@ import ap.panini.kwhen.configs.Config
  * @constructor Create empty Parser generic numbers
  */
 internal open class ParserGenericNumbers(override val config: Config) : ParserByWord(config) {
+    override val patternKey: String
+        get() = "ParserGenericNumbers"
+
     override val matchPattern: Regex
         get() = "\\d+".toRegex()
 

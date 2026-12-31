@@ -38,7 +38,7 @@ Or download artifacts directly from [Maven Central](https://repo1.maven.org/mave
 
 ## Features
 
-* **Specific & Relative Dates**: `"today"`, `"tomorrow"`, `"yesterday"`, `"tmrw"`, `"2moro"`, `"on July 4th"`, `"on 22nd May 2026"`, `"on the 3rd of March, 2027"`, `"09/25/2025"`.
+* **Specific & Relative Dates**: `"today"`, `"tomorrow"`, `"yesterday"`, `"tmrw"`, `"2moro"`, `"on July 4th"`, `"on 22nd May 2026"`, `"on the 3rd of March, 2027"`, `"09/25/2025"`, `"2027-01-05"`, `"in 2027"`, `"June 5 of next year"`.
 * **European (`DD/MM/YYYY`) & US (`MM/DD/YYYY`) Formats**: Configurable day/month precedence via `useEuropeanDate`.
 * **Times & Time-of-Day Disambiguation**: 12-hour and 24-hour clock formats (`"at 9am"`, `"at 3:15pm"`, `"at 9:00 a.m."`, `"at 14:30"`, `"at noon"`, `"midnight"`, `"in the morning"`, `"at 8am in the morning"`, `"at 7 in the evening"`).
 * **Ranges & Intervals**:

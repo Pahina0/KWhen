@@ -16,6 +16,9 @@ import ap.panini.kwhen.util.nextClockReading
  * @constructor Create empty En begin
  */
 internal class ENBegin(override val config: ENConfig) : MergerWhitespaceTrimmed(config) {
+    override val patternKey: String
+        get() = "ENBegin"
+
     override val prefixMatchPattern: Regex
         get() = "(?:starting\\s+)?(starting|from|on|at|during|in|after)(?:\\s+the)?|the|next|this".toRegex()
 

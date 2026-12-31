@@ -72,7 +72,7 @@ flowchart TD
 * Special semantic mergers:
   * `MergerGeneralTags`: Combines standalone quantities (e.g., `"3"`) with units (e.g., `"hours"`).
   * `ENBegin`: Processes preposition prefixes (`"starting from"`, `"at"`, `"on"`, `"next"`).
-  * `ENOfMonth`: Puts a day into a relative month (`"the 3rd"` + `"of"` + `"next month"`).
+  * `ENOfMonth`: Puts a day into a relative month (`"the 3rd"` + `"of"` + `"next month"`), or a date into a year (`"june 5"` + `"of"` + `"next year"`).
   * `ENEnd`: Handles range bounds (`"to"`, `"until"`, `"ends"`, `"for"`).
   * `ENRepeat`: Resolves recurrence indicators (`"every"`, `"every other"`).
   * `MergerConsecutive`: Unifies consecutive non-conflicting temporal markers (e.g., `"tomorrow"` + `"at 5pm"`).
@@ -147,7 +147,7 @@ kwhen/
 │       │   │   ├── Controller.kt  # Pipeline orchestrator (parse, merge, finalize)
 │       │   │   ├── Parser.kt      # Abstract parser interface
 │       │   │   ├── Merger.kt      # Abstract merger interface
-│       │   │   ├── parsers/       # ParserByWord, ParserGenericNumbers
+│       │   │   ├── parsers/       # ParserByWord, ParserGenericNumbers, ParserIsoDate
 │       │   │   └── mergers/       # MergerGeneralTags, MergerConsecutive, MergerList, etc.
 │       │   ├── en/                # English-specific implementations
 │       │   │   ├── Constants.kt   # English dictionaries (months, weekdays, amounts, ordinals)
@@ -162,6 +162,7 @@ kwhen/
 │           ├── en/                # Feature tests by area (BasicDate, ClockTime, CalendarDate, Range, ...),
 │           │                      #   FixedBugsTest (one test per fixed bug), ReferenceMomentTest
 │           ├── property/          # Generative suites: oracle sweeps, round trips, metamorphic, fuzz, stages
+│           ├── PatternKeyTest.kt     # Every parser and merger has its own pattern cache key
 │           └── RegexBoundedLookbehindTest.kt
 ├── build.gradle.kts               # Root Gradle project configuration
 ├── settings.gradle.kts            # Project include & repo settings
@@ -198,6 +199,7 @@ kwhen/
    * For numeric tokens, extend [`ParserGenericNumbers(config)`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/common/parsers/ParserGenericNumbers.kt).
    * Otherwise extend [`Parser(config)`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/common/Parser.kt).
 2. **Define `matchPattern`**: Provide the Regex pattern. Use non-capturing groups `(?:...)` when grouping without capture.
+   * Give it a unique `patternKey` (the class name as a string literal, never `this::class`): compiled patterns are cached under it, and R8 merges classes in minified apps. `PatternKeyTest` checks that keys differ.
 3. **Implement `onMatch(match: MatchResult): DateTime?`**:
    * Obtain a base token with `config.getDateTime(...)`.
    * Set appropriate tags (`tagsTimeStart = setOf(TimeUnit.HOUR)` etc.).
@@ -210,6 +212,7 @@ kwhen/
 ### Adding a New Merger
 1. **Extend [`MergerWhitespaceTrimmed(config)`](file:///Users/pahina/Documents/kwhen/kwhen/src/commonMain/kotlin/ap/panini/kwhen/common/mergers/MergerWhitespaceTrimmed.kt)**.
 2. Specify `prefixMatchPattern` and/or `betweenMatchPattern`.
+   * Give it a unique `patternKey` (the class name as a string literal, never `this::class`): compiled patterns are cached under it, and R8 merges classes in minified apps. `PatternKeyTest` checks that keys differ.
 3. Set `mergePrefixWithLeft` and `mergeRightWithLeft` (`FULL_MERGE`, `PREFIX_MERGE`, or `NO_MERGE`).
 4. Implement `onMatch(left: DateTime?, right: DateTime?, prefix: MatchResult?, between: MatchResult?): DateTime?`.
    * Check nullability and operand validity.

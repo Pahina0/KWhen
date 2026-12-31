@@ -16,6 +16,9 @@ import ap.panini.kwhen.util.matchAny
  * @constructor Create empty En general time
  */
 internal class ENGeneralTimeRepeatable(override val config: Config) : ParserByWord(config) {
+    override val patternKey: String
+        get() = "ENGeneralTimeRepeatable"
+
     override val matchPattern: Regex
         get() = "(bi[ |-]?)?(${generalTimesRepeatable.keys.matchAny()})".toRegex()
 

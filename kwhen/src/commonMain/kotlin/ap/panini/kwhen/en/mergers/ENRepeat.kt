@@ -14,6 +14,9 @@ import ap.panini.kwhen.util.getRepeatTime
  * @constructor Create empty En repeat
  */
 internal class ENRepeat(override val config: ENConfig) : MergerWhitespaceTrimmed(config) {
+    override val patternKey: String
+        get() = "ENRepeat"
+
     override val prefixMatchPattern: Regex
         get() = "(?:(?:that\\s+)?recur(?:ring|s)?\\s+)?every(\\s+other)?".toRegex()
     override val mergePrefixWithLeft: Boolean

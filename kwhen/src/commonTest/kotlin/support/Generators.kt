@@ -69,6 +69,7 @@ internal val DATE_FORMATS: List<DateFormat> = listOf(
     DateFormat("m-d-yyyy", YMD, numeric = true) { d, eu ->
         if (eu) "${d.day}-${d.month.number}-${d.year}" else "${d.month.number}-${d.day}-${d.year}"
     },
+    DateFormat("yyyy-mm-dd", YMD) { d, _ -> "${d.year}-${d.month.number.pad2()}-${d.day.pad2()}" },
 )
 
 /** One way of writing a clock time that is unambiguous (it carries am/pm, or is plainly 24-hour). */
@@ -94,4 +95,5 @@ internal val FUZZ_VOCAB = listOf(
     "every other", "recurring", "from", "on", "at", "during", "in", "after", "the", "next",
     "for", "to", "till", "until", "ends", "-", "/", ":", ",", "and", "&", "am", "pm",
     "0", "1", "2", "4", "6", "12", "13", "24", "25", "30", "31", "59", "60", "99", "2025",
+    "in 2027", "of", "2027-01-05", "2027-02-30",
 )

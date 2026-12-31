@@ -4,6 +4,7 @@ import ap.panini.kwhen.common.Merger
 import ap.panini.kwhen.common.Parser
 import ap.panini.kwhen.common.mergers.MergerConsecutive
 import ap.panini.kwhen.common.mergers.MergerGeneralTags
+import ap.panini.kwhen.common.parsers.ParserIsoDate
 import ap.panini.kwhen.configs.ENConfig
 import ap.panini.kwhen.en.mergers.ENBegin
 import ap.panini.kwhen.en.mergers.ENEnd
@@ -19,6 +20,7 @@ import ap.panini.kwhen.en.parsers.ENGeneralTime
 import ap.panini.kwhen.en.parsers.ENGeneralTimeRepeatable
 import ap.panini.kwhen.en.parsers.ENMonthDayYear
 import ap.panini.kwhen.en.parsers.ENNumericOrdinal
+import ap.panini.kwhen.en.parsers.ENYear
 
 /**
  * En controller is a controller for the english language.
@@ -35,9 +37,11 @@ internal class ENController(override val config: ENConfig = ENConfig()) :
             ENGeneralAmount(config),
             ENBasicDate(config),
             ENBasicTime(config),
+            ParserIsoDate(config),
             ENDayMonthYear(config),
             ENMonthDayYear(config),
             ENNumericOrdinal(config),
+            ENYear(config),
             ENDayOfWeek(config),
             ENGeneralTime(config),
             ENGeneralTimeRepeatable(config)
