@@ -7,6 +7,17 @@ breaking changes; a patch bump (0.x.y) never does.
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-31
+
+Fixes parsing in minified Android apps. If your app uses 0.2.0 or 0.2.1 and is minified with R8, update.
+
+### Fixed
+
+- Most expressions ("today", "on sunday", "jan 5 2027") gave no result in Android apps minified with R8. Compiled
+  patterns were cached by class, and R8 merges the parser classes into one, so every parser used the first one's
+  pattern. Patterns now have explicit keys, and no keep rules are needed. Affects 0.2.0 and 0.2.1; builds that aren't
+  minified were fine.
+
 ## [0.2.1] - 2026-12-23
 
 Adds an option to prefer future dates and fixes how ranges end. Kotlin code needs no changes, and anything compiled
@@ -248,7 +259,8 @@ Replace `ap.panini.kwhen.DayOfWeek` with `kotlinx.datetime.DayOfWeek`, and `dayO
 - Relative times and time zones ([#5](https://github.com/Pahina0/KWhen/pull/5)).
 - Weekday lists with a time, such as `every mon, tues, thurs at 6`.
 
-[Unreleased]: https://github.com/Pahina0/KWhen/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/Pahina0/KWhen/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/Pahina0/KWhen/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/Pahina0/KWhen/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/Pahina0/KWhen/compare/v0.1.4...v0.2.0
 [0.1.4]: https://github.com/Pahina0/KWhen/compare/v0.1.3...v0.1.4

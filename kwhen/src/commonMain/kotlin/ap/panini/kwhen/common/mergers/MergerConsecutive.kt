@@ -11,6 +11,9 @@ import ap.panini.kwhen.configs.Config
  * @constructor Create empty Merger consecutive
  */
 internal class MergerConsecutive(override val config: Config) : MergerWhitespaceTrimmed(config) {
+    override val patternKey: String
+        get() = "MergerConsecutive"
+
     override val betweenMatchPattern: Regex
         get() = "\\s*".toRegex()
 

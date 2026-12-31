@@ -17,6 +17,9 @@ import ap.panini.kwhen.util.nextClockReading
  * @constructor Create empty E n end
  * */
 internal class ENEnd(override val config: ENConfig) : MergerWhitespaceTrimmed(config) {
+    override val patternKey: String
+        get() = "ENEnd"
+
     override val prefixMatchPattern: Regex
         get() = "(for|to|till|ends|ending|^\\s*-|until)".toRegex()
 

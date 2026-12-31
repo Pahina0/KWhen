@@ -20,6 +20,9 @@ import kotlinx.datetime.number
  * @constructor Create empty En of month
  */
 internal class ENOfMonth(override val config: ENConfig) : MergerWhitespaceTrimmed(config) {
+    override val patternKey: String
+        get() = "ENOfMonth"
+
     override val betweenMatchPattern: Regex
         get() = "of".toRegex()
 

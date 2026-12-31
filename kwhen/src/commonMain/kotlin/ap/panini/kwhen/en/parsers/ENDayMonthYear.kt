@@ -22,6 +22,9 @@ import ap.panini.kwhen.util.matchAny
  * @constructor Create empty En day month year
  */
 internal class ENDayMonthYear(override val config: ENConfig) : ParserByWord(config) {
+    override val patternKey: String
+        get() = "ENDayMonthYear"
+
     // @formatter:off
     override val matchPattern: Regex
         get() = (
