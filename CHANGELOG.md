@@ -7,6 +7,17 @@ breaking changes; a patch bump (0.x.y) never does.
 
 ## [Unreleased]
 
+### Added
+
+- Dates written year first: "2027-01-05" and "2027-1-5", in every date format setting. They used to be misread as an
+  end time today. Dates that don't exist ("2027-02-30") give nothing.
+- A year after "in": "in 2027" and "june 5 in 2027". On its own it keeps the current day and month, as "next year" does.
+  Only 1900 to 2099 count, and not before a unit ("in 2000 hours").
+
+### Fixed
+
+- "june 5 of next year" and "june of next year" are one result instead of two.
+
 ## [0.2.2] - 2026-12-31
 
 Fixes parsing in minified Android apps. If your app uses 0.2.0 or 0.2.1 and is minified with R8, update.

@@ -95,6 +95,7 @@ class OracleCalendarSweepTest {
                 else replaceFirst(Regex("/01"), "/" + day.toString().padStart(2, '0'))
             "m/d/yyyy" -> if (european) replaceFirst(Regex("^1/"), "$day/") else replaceFirst(Regex("/1/"), "/$day/")
             "m-d-yyyy" -> if (european) replaceFirst(Regex("^1-"), "$day-") else replaceFirst(Regex("-1-"), "-$day-")
+            "yyyy-mm-dd" -> replaceFirst(Regex("-01$"), "-" + day.toString().padStart(2, '0'))
             else -> error("no day substitution for $format")
         }
     }

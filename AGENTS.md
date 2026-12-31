@@ -72,7 +72,7 @@ flowchart TD
 * Special semantic mergers:
   * `MergerGeneralTags`: Combines standalone quantities (e.g., `"3"`) with units (e.g., `"hours"`).
   * `ENBegin`: Processes preposition prefixes (`"starting from"`, `"at"`, `"on"`, `"next"`).
-  * `ENOfMonth`: Puts a day into a relative month (`"the 3rd"` + `"of"` + `"next month"`).
+  * `ENOfMonth`: Puts a day into a relative month (`"the 3rd"` + `"of"` + `"next month"`), or a date into a year (`"june 5"` + `"of"` + `"next year"`).
   * `ENEnd`: Handles range bounds (`"to"`, `"until"`, `"ends"`, `"for"`).
   * `ENRepeat`: Resolves recurrence indicators (`"every"`, `"every other"`).
   * `MergerConsecutive`: Unifies consecutive non-conflicting temporal markers (e.g., `"tomorrow"` + `"at 5pm"`).
@@ -147,7 +147,7 @@ kwhen/
 │       │   │   ├── Controller.kt  # Pipeline orchestrator (parse, merge, finalize)
 │       │   │   ├── Parser.kt      # Abstract parser interface
 │       │   │   ├── Merger.kt      # Abstract merger interface
-│       │   │   ├── parsers/       # ParserByWord, ParserGenericNumbers
+│       │   │   ├── parsers/       # ParserByWord, ParserGenericNumbers, ParserIsoDate
 │       │   │   └── mergers/       # MergerGeneralTags, MergerConsecutive, MergerList, etc.
 │       │   ├── en/                # English-specific implementations
 │       │   │   ├── Constants.kt   # English dictionaries (months, weekdays, amounts, ordinals)
