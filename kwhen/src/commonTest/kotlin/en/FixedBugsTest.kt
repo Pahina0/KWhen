@@ -312,4 +312,17 @@ class FixedBugsTest {
             }
         }
     }
+
+    @Test
+    fun weekdayInTheNextYear() {
+        // reported from a minified Android app, where the parsers shared one cached pattern (see PatternKeyTest)
+        val newYearsEve = LocalDateTime(2026, 12, 31, 12, 0)
+        for (parser in listOf(parserAt(newYearsEve), parserAt(newYearsEve, en(preferFuture = true)))) {
+            parser.assertSingle("on sunday") {
+                text("on sunday"); range(0..8)
+                start(LocalDateTime(2027, 1, 3, 12, 0)); end(null)
+                specifiedStart(WEEK); specifiedEnd(); noRecurrence()
+            }
+        }
+    }
 }

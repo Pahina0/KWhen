@@ -10,6 +10,9 @@ import ap.panini.kwhen.configs.ENConfig
  * @constructor Create empty En list
  */
 internal class ENList(override val config: ENConfig) : MergerList(config) {
+    override val patternKey: String
+        get() = "ENList"
+
     override val betweenMatchPattern: Regex
         get() = ",\\s*(?:and)?|and|&|\\s*".toRegex()
 

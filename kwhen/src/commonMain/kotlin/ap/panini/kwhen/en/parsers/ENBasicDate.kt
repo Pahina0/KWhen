@@ -16,6 +16,9 @@ import kotlinx.datetime.plus
  * @constructor Create empty En basic date
  */
 internal class ENBasicDate(override val config: ENConfig) : ParserByWord(config) {
+    override val patternKey: String
+        get() = "ENBasicDate"
+
     override val matchPattern: Regex
         get() = "(today|tdy|td|2day|tmrw|tmr|tmw|tom|tomorrow|2morrow|2moro|yesterday|yest|yst|yd|now|rn|right now)".toRegex()
 

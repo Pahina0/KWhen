@@ -10,6 +10,8 @@ import ap.panini.kwhen.configs.Config
  * @constructor Create empty Merger general tags
  */
 internal class MergerGeneralTags(override val config: Config) : MergerWhitespaceTrimmed(config) {
+    override val patternKey: String
+        get() = "MergerGeneralTags"
 
     override val betweenMatchPattern: Regex
         get() = "\\s*".toRegex()

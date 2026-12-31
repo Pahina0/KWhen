@@ -25,6 +25,9 @@ import ap.panini.kwhen.util.matchAny
  * @constructor Create empty En month day year
  */
 internal class ENMonthDayYear(override val config: ENConfig) : ParserByWord(config) {
+    override val patternKey: String
+        get() = "ENMonthDayYear"
+
     // @formatter:off
     override val matchPattern: Regex
         get() = (

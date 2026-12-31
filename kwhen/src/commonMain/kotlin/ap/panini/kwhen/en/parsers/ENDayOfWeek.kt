@@ -14,6 +14,9 @@ import ap.panini.kwhen.util.matchAny
  * @constructor Create empty En day of week
  */
 internal class ENDayOfWeek(override val config: Config) : ParserByWord(config) {
+    override val patternKey: String
+        get() = "ENDayOfWeek"
+
     override val matchPattern: Regex
         get() = weekdays.keys.matchAny()
 

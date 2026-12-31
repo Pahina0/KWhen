@@ -14,6 +14,9 @@ import ap.panini.kwhen.util.matchAny
  * @constructor Create empty En general amount
  */
 internal class ENGeneralAmount(override val config: ENConfig) : ParserGenericNumbers(config) {
+    override val patternKey: String
+        get() = "ENGeneralAmount"
+
     override val matchPattern: Regex
         get() = "${super.matchPattern}|(?:(?:a|an)\\s+(?=half|quarter))?(${amounts.keys.matchAny()})".toRegex()
 

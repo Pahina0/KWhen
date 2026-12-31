@@ -13,6 +13,9 @@ import ap.panini.kwhen.util.copy
  * @constructor Create empty En basic time
  */
 internal class ENBasicTime(override val config: ENConfig) : ParserByWord(config) {
+    override val patternKey: String
+        get() = "ENBasicTime"
+
     override val matchPattern: Regex
         get() = "(evening|eve|morning|morn|afternoon|aft|arvo|night|midnight|midnite|midday|noon|tonight|tonite|2nite|2night|tn)".toRegex()
 

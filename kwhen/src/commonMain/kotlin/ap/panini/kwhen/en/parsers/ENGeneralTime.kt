@@ -17,6 +17,9 @@ import ap.panini.kwhen.util.matchAny
  * @constructor Create empty En general time
  */
 internal class ENGeneralTime(override val config: Config) : ParserByWord(config) {
+    override val patternKey: String
+        get() = "ENGeneralTime"
+
     override val matchPattern: Regex
         get() = "(?:(?<=\\b(?:half|quarter)\\s{1,5})(?:of\\s+)?(?:(?:a|an)\\s+)?)?(${generalTimes.keys.matchAny()})".toRegex()
 
